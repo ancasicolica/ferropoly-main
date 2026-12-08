@@ -4,28 +4,33 @@
  * Created by kc on 01.05.15.
  */
 
-const eventModel = require('../models/schedulerEventModel');
+ const eventModel = require('../models/schedulerEventModel');
 const {DateTime} = require('luxon');
-const {PRESTART, START, INTEREST, END, SUMMARY} = require('../lib/schedulerEventTypes');
+const {logger} = require('express-winston');
 
 /**
  * Create all events for a gameplay (during finalization) and insert them in the DB
  * @param gameplay
+ * @param callback
  */
-async function createEvents(gameplay) {
+async function createEvents(gameplay, callback) {
+  if (callback) {
+    logger.error('>>>>>>>>>>>>>>>>>>>>>> Callback in createEvents is not supported anymore!!!!!!!!!!!!!!!!!!!!!!!!!');
+    return callback('NOT SUPPORTED ANYMORE!');
+  }
   let events = [];
 
   // Pre-Start
   const startDateTime = DateTime.fromJSDate(gameplay.scheduling.gameStartTs);
   let prestart        = eventModel.createEvent(gameplay.internal.gameId,
     startDateTime.minus({minutes: 5}).toJSDate(),
-    PRESTART);
+    'prestart');
   events.push(prestart);
 
   // Start
   let start = eventModel.createEvent(gameplay.internal.gameId,
     gameplay.scheduling.gameStartTs,
-    START,
+    'start',
     'Startkapital'
   );
   events.push(start);
@@ -37,7 +42,7 @@ async function createEvents(gameplay) {
   while (dt < endDateTime) {
     let interest = eventModel.createEvent(gameplay.internal.gameId,
       dt.toJSDate(),
-      INTEREST,
+      'interest',
       `Startgeld Runde ${round}`);
     events.push(interest);
     round++;
@@ -47,14 +52,14 @@ async function createEvents(gameplay) {
   // End
   let end = eventModel.createEvent(gameplay.internal.gameId,
     gameplay.scheduling.gameEndTs,
-    END
+    'end'
   );
   events.push(end);
 
   // Summary available
   let summary = eventModel.createEvent(gameplay.internal.gameId,
     startDateTime.endOf('day').toJSDate(),
-    SUMMARY
+    'summary'
   );
   events.push(summary);
 

@@ -51,7 +51,7 @@ const userSchema = mongoose.Schema(
       agbAccepted: { type: Number, default: 0 },
     },
   },
-  {timestamps: true,  autoIndex: true }
+  { autoIndex: true }
 );
 
 /**

@@ -47,7 +47,7 @@ const propertySchema = mongoose.Schema({
     }
   }
 
-}, {timestamps: true, autoIndex: true});
+}, {autoIndex: true});
 
 /**
  * The Property model
