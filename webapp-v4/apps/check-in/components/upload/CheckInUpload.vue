@@ -170,6 +170,14 @@ const selectedProperty      = ref(null);
 const positionUpdateTrigger = ref(0);
 const pendingPictures       = ref([]);
 
+const isChallengeSubmissionOpen = picture => {
+  if (!picture.challengeId) {
+    return true;
+  }
+  const challengeEnd = new Date(picture.challengeEnd).getTime();
+  return Number.isFinite(challengeEnd) && Date.now() <= challengeEnd;
+};
+
 const nearestProperties = computed(() => {
   // Depend on trigger to recalculate when position updates
   positionUpdateTrigger.value;
@@ -276,15 +284,29 @@ const uploadPendingPictures = async () => {
 
 const uploadPendingPicture = async picture => {
   try {
+    if (!isChallengeSubmissionOpen(picture)) {
+      await removePendingPicture(picture.id);
+      await loadPendingPictures();
+      return false;
+    }
     const isVideo = picture.file.type && picture.file.type.startsWith('video/');
     const dataURL = isVideo ? null : await readImage(picture.file);
     const largeBlob = isVideo ? picture.file : await processImage(dataURL, {thumbnail: false});
     const thumbBlob = isVideo ? await createVideoThumbnail() : await processImage(dataURL, {thumbnail: true});
+    if (!isChallengeSubmissionOpen(picture)) {
+      await removePendingPicture(picture.id);
+      await loadPendingPictures();
+      return false;
+    }
     const success = await performUpload(largeBlob, thumbBlob, picture.lastModifiedDate, picture);
     if (success) {
       await removePendingPicture(picture.id);
       await loadPendingPictures();
       return true;
+    }
+    if (!isChallengeSubmissionOpen(picture)) {
+      await removePendingPicture(picture.id);
+      await loadPendingPictures();
     }
     return false;
   }
@@ -294,9 +316,10 @@ const uploadPendingPicture = async picture => {
   }
 };
 
-const onFileSelect = async (event, challengeId = null) => {
+const onFileSelect = async (event, challengeId = null, challengeEnd = null) => {
   const file = event.files[0];
-  if (!file || isUploading.value) {
+  const pictureDeadline = {challengeId, challengeEnd};
+  if (!file || isUploading.value || !isChallengeSubmissionOpen(pictureDeadline)) {
     return;
   }
 
@@ -313,6 +336,7 @@ const onFileSelect = async (event, challengeId = null) => {
       teamId: checkInStore.team.uuid,
       propertyId: challengeId ? null : selectedProperty.value,
       challengeId,
+      challengeEnd,
       lastModifiedDate: new Date(file.lastModified || Date.now()).toISOString(),
       position: position ? {lat: position.lat, lng: position.lng, accuracy: position.accuracy} : null
     };
@@ -443,10 +467,13 @@ const performUpload = async (largeBlob, thumbBlob, lastModifiedDate, picture = {
 
   let step = 'Bild-Ankündigung';
   try {
+    const challengeAuthToken = picture.challengeId ? await getAuthToken() : null;
+    if (!isChallengeSubmissionOpen(picture)) {
+      return false;
+    }
     const info = await retryStep(step, async callback => {
-      const authToken = await getAuthToken();
       announcePicture(gameId, teamId, {
-        authToken,
+        authToken: challengeAuthToken || await getAuthToken(),
         lastModifiedDate,
         propertyId: picture.propertyId !== undefined ? picture.propertyId : selectedProperty.value,
         challengeId: picture.challengeId,

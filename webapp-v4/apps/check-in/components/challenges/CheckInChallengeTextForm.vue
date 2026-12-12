@@ -7,10 +7,15 @@
   <section v-if="challenge.proof.text" class="challenge-texts">
     <h3>Textnachweis einreichen</h3>
     <form v-if="gameplayStore.gameActive" class="challenge-text-form" @submit.prevent="$emit('submit')">
-      <label :for="`challenge-text-${challenge._id}`">Dein Text</label>
-      <textarea :id="`challenge-text-${challenge._id}`" :value="modelValue" rows="4"
-                :disabled="isSubmitting" required @input="$emit('update:modelValue', $event.target.value)" />
-      <Button type="submit" :disabled="isSubmitting || !modelValue.trim()">
+      <Textarea
+          :id="`challenge-text-${challenge._id}`"
+          :value="modelValue"
+          rows="4"
+          placeholder="Füge hier deinen Text ein..."
+          :disabled="isSubmitting"
+          required
+          @input="$emit('update:modelValue', $event.target.value)" />
+      <Button type="submit" :disabled="isSubmitting || !inputTextLongEnough">
         {{ isSubmitting ? 'Wird übermittelt...' : 'Text übermitteln' }}
       </Button>
       <p v-if="error" class="contribution-error" role="alert">{{ error }}</p>
@@ -21,14 +26,16 @@
 
 <script setup>
 import Button from 'primevue/button';
+import Textarea from 'primevue/textarea';
 import {useGameplayStore} from '../../../../lib/store/GameplayStore';
+import {computed} from 'vue';
 
-defineProps({
-  challenge: {
+const props = defineProps({
+  challenge:    {
     type:     Object,
     required: true
   },
-  modelValue: {
+  modelValue:   {
     type:    String,
     default: ''
   },
@@ -36,7 +43,7 @@ defineProps({
     type:    Boolean,
     default: false
   },
-  error: {
+  error:        {
     type:    String,
     default: ''
   }
@@ -45,6 +52,10 @@ defineProps({
 defineEmits(['submit', 'update:modelValue']);
 
 const gameplayStore = useGameplayStore();
+
+const inputTextLongEnough = computed(()=> {
+  return props.modelValue && props.modelValue.length > 4;
+})
 </script>
 
 <style scoped lang="scss">

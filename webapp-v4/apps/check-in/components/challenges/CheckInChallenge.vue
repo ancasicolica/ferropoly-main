@@ -32,9 +32,12 @@
         </dd>
       </div>
     </dl>
-    <CheckInChallengeTextForm v-model="textContribution" :challenge="challenge" :is-submitting="isSubmittingText"
+    <Message v-if="isChallengeEnded" severity="warn">
+      Die Challenge ist beendet, es können keine Beiträge mehr eingereicht werden.
+    </Message>
+    <CheckInChallengeTextForm v-if="isWithinChallengePeriod" v-model="textContribution" :challenge="challenge" :is-submitting="isSubmittingText"
                               :error="textContributionError" @submit="submitTextContribution" />
-    <CheckInChallengePictures :challenge="challenge" />
+    <CheckInChallengePictures :challenge="challenge" :can-contribute="isWithinChallengePeriod" />
     <CheckInChallengeTextList v-if="challenge.proof.text" :contributions="challengeContributions" />
   </article>
 </template>
@@ -42,9 +45,10 @@
 <script setup>
 import {Challenge} from '../../../../common/lib/Challenge';
 import {formatGameTime, formatPrice, formatTimestampAsAgo} from '../../../../common/lib/formatters';
-import {onMounted, ref} from 'vue';
+import {computed, onMounted, onUnmounted, ref} from 'vue';
 import axios from 'axios';
 import {useToast} from 'primevue/usetoast';
+import Message from 'primevue/message';
 import {useCheckInStore} from '../../store/CheckInStore';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
 import {getAuthToken} from '../../../../common/adapters/authToken';
@@ -69,6 +73,25 @@ const textContribution = ref('');
 const challengeContributions = ref([]);
 const isSubmittingText = ref(false);
 const textContributionError = ref('');
+const currentTime = ref(Date.now());
+const isWithinChallengePeriod = computed(() => {
+  const startValue = props.challenge.schedule?.start;
+  const endValue = props.challenge.schedule?.end;
+  if (!startValue || !endValue) {
+    return false;
+  }
+  const start = new Date(startValue).getTime();
+  const end = new Date(endValue).getTime();
+  return Number.isFinite(start) && Number.isFinite(end) && currentTime.value >= start && currentTime.value <= end;
+});
+const isChallengeEnded = computed(() => {
+  const endValue = props.challenge.schedule?.end;
+  if (!endValue) {
+    return false;
+  }
+  const end = new Date(endValue).getTime();
+  return Number.isFinite(end) && currentTime.value > end;
+});
 
 async function fetchChallengeContributions() {
   const gameId = challengesStore.gameId;
@@ -89,7 +112,7 @@ async function submitTextContribution() {
   const text = textContribution.value.trim();
   const gameId = challengesStore.gameId;
   const teamId = checkInStore.team?.uuid;
-  if (!text || !gameId || !teamId || isSubmittingText.value) {
+  if (!isWithinChallengePeriod.value || !text || !gameId || !teamId || isSubmittingText.value) {
     return;
   }
 
@@ -97,6 +120,9 @@ async function submitTextContribution() {
   textContributionError.value = '';
   try {
     const authToken = await getAuthToken();
+    if (!isWithinChallengePeriod.value) {
+      return;
+    }
     const response = await axios.post(`/challengeContribute/${encodeURIComponent(gameId)}`, {
       authToken,
       challengeId: props.challenge._id,
@@ -115,7 +141,16 @@ async function submitTextContribution() {
   }
 }
 
-onMounted(fetchChallengeContributions);
+let timeUpdateInterval;
+
+onMounted(() => {
+  fetchChallengeContributions();
+  timeUpdateInterval = setInterval(() => {
+    currentTime.value = Date.now();
+  }, 1000);
+});
+
+onUnmounted(() => clearInterval(timeUpdateInterval));
 
 </script>
 

@@ -5,7 +5,7 @@
 -->
 <template>
   <div v-if="challenge.proof.picture" class="challenge-picture-content">
-    <div class="challenge-picture-actions flex flex-col gap-2 mt-4">
+    <div v-if="canContribute" class="challenge-picture-actions flex flex-col gap-2 mt-4">
       <template v-if="gameplayStore.gameActive">
         <FileUpload mode="basic" accept="image/*" :pt="{input: {capture: 'environment'}}"
                     :max-file-size="10000000" :disabled="!checkInUpload || checkInUpload.isUploading"
@@ -61,6 +61,10 @@ const props = defineProps({
   challenge: {
     type:     Object,
     required: true
+  },
+  canContribute: {
+    type:    Boolean,
+    default: true
   }
 });
 
@@ -70,7 +74,11 @@ const picBucketStore = usePicBucketStore();
 const selectedPicture = ref(null);
 const challengePictures = computed(() => picBucketStore.pictures.filter(picture =>
   picture.challengeId && picture.challengeId === props.challenge._id));
-const uploadPicture = event => checkInUpload.value?.onFileSelect(event, props.challenge._id);
+const uploadPicture = event => {
+  if (props.canContribute) {
+    checkInUpload.value?.onFileSelect(event, props.challenge._id, props.challenge.schedule?.end);
+  }
+};
 </script>
 
 <style scoped lang="scss">
