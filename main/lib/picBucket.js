@@ -48,14 +48,19 @@ class PicBucket extends EventEmitter {
       return callback(new Error('Callback is not supported anymore in announceUpload'));
     }
     let self            = this;
-    let fileBase        = _.get(options, 'filename', `${uuidv4()}.jpg`);
+    const contentType   = _.get(options, 'contentType', 'image/jpeg');
+    const extensions    = {'image/jpeg': 'jpg', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm'};
+    if (!extensions[contentType]) {
+      throw new Error('Nicht unterstützter Medientyp');
+    }
+    let fileBase        = _.get(options, 'filename', `${uuidv4()}.${extensions[contentType]}`);
     let filename        = `${gameId}/${teamId}/${fileBase}`
-    let thumbname       = `${gameId}/${teamId}/tn/${fileBase}`
+    let thumbname       = `${gameId}/${teamId}/tn/${contentType === 'image/jpeg' ? fileBase : `${fileBase}.jpg`}`
     const uploadOptions = {
       version:            'v4',
       action:             'write',
       expires:            Date.now() + 15 * 60 * 1000, // 15 minutes
-      contentType:        'image/jpeg',
+      contentType,
       virtualHostedStyle: true
     };
 
@@ -66,7 +71,7 @@ class PicBucket extends EventEmitter {
     const imageUrl = await file.getSignedUrl(uploadOptions);
 
 
-    const thumbUrl = await thumb.getSignedUrl(uploadOptions)
+    const thumbUrl = await thumb.getSignedUrl({...uploadOptions, contentType: 'image/jpeg'})
 
     logger.info(`${gameId}: Picture upload announced`, {teamId, gameId});
 
@@ -77,6 +82,7 @@ class PicBucket extends EventEmitter {
     pic.message          = _.get(options, 'message', undefined);
     pic.url              = `${self.settings.baseUrl}/${self.bucketName}/${filename}`;
     pic.thumbnail        = `${self.settings.baseUrl}/${self.bucketName}/${thumbname}`;
+    pic.contentType      = contentType;
     pic.propertyId       = _.get(options, 'propertyId', undefined);
     pic.challengeId      = _.get(options, 'challengeId', undefined);
     pic.user             = _.get(options, 'user', 'unbekannt');

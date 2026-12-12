@@ -1,5 +1,6 @@
 # Changelog Ferropoly Spiel
 
+* Challenges eingeführt
 * Info Text wird neu bei Login-Screen angezeigt
 * Weg von PrimeVue Charts, hin zu Apache ECharts
 * Neuer Bild-Viewer

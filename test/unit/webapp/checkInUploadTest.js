@@ -17,6 +17,7 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
   const mounted = [];
   const events = {};
   const announcements = [];
+  const uploadedFiles = [];
   const request = (step, result, callback) => {
     calls.push(step);
     statuses.push(upload.retryStatus.value);
@@ -61,7 +62,7 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
         queueMicrotask(() => this.onload());
       }
     },
-    document: {createElement: () => ({getContext: () => ({drawImage() {}}), toBlob: callback => callback('image blob')})},
+    document: {createElement: () => ({getContext: () => ({drawImage() {}, fillRect() {}, fillText() {}}), toBlob: callback => callback('image blob')})},
     savePendingPicture: async picture => {
       if (state.failSave) {
         throw error;
@@ -77,7 +78,7 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
       calls.push(options.authToken);
       request('announce', {id: 'picture', uploadUrl: 'large', thumbnailUrl: 'thumb'}, callback);
     },
-    uploadPicture: (url, blob, callback) => request(url, null, callback),
+    uploadPicture: (url, blob, callback) => { uploadedFiles.push({url, blob}); request(url, null, callback); },
     confirmPicture: (id, options, callback) => request('confirm', {thumbnail: 'image'}, callback),
     setTimeout: (callback, delay) => {
       delays.push(delay);
@@ -86,8 +87,21 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
     }
   };
   upload = new Function('deps', `const {${Object.keys(dependencies).join(',')}} = deps; ${script}\nreturn {performUpload, onFileSelect, uploadPendingPictures, isUploading, uploadSuccess, uploadedThumbnailUrl, retryStatus, pendingPictures, selectedProperty};`)(dependencies);
-  return {...upload, calls, delays, toasts, statuses, state, events, mounted, announcements};
+  return {...upload, calls, delays, toasts, statuses, state, events, mounted, announcements, uploadedFiles};
 }
+
+test('offline challenge video is uploaded unchanged with its media type', async () => {
+  const state = {pictures: [], online: false};
+  const upload = createUpload({}, 0, state);
+  const file = {type: 'video/quicktime', lastModified: 1};
+  await upload.onFileSelect({files: [file]}, 'challenge-1');
+  state.online = true;
+  await upload.uploadPendingPictures();
+  assert.equal(upload.announcements[0].challengeId, 'challenge-1');
+  assert.equal(upload.announcements[0].contentType, 'video/quicktime');
+  assert.equal(upload.uploadedFiles[0].blob, file);
+  assert.equal(state.pictures.length, 0);
+});
 
 test('retries only the failed step with the configured delays', async () => {
   const upload = createUpload({thumb: 3});

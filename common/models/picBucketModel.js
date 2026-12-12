@@ -20,6 +20,7 @@ const picBucketSchema = mongoose.Schema({
   message:          String, // This is a message for the picture
   url:              String, // The public URL
   thumbnail:        String, // URL to the thumbnail
+  contentType:      String,
   user:             String,
   propertyId:       String, // Property ID of an associated property (if any)
   challengeId:      String, // Challenge ID (if any)

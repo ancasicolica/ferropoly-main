@@ -7,7 +7,7 @@
 <template>
   <div :class="['picture-container', { 'selected': selected }]">
     <button type="button" class="picture-thumbnail" :aria-label="`Bild von ${picture.teamName} vergrössern`" @click="openPreview">
-      <img :src="picture.url" :alt="`Bild von ${picture.teamName}`" class="w-full" />
+      <img :src="isVideo ? picture.thumbnail : picture.url" :alt="`Medien von ${picture.teamName}`" class="w-full" />
     </button>
     <div
         class="title"
@@ -29,7 +29,10 @@
 
     </div>
     <div class="location">{{ picture.locationName }}</div>
-    <PicturePreview v-model:visible="previewVisible" :src="picture.url" :alt="`Bild von ${picture.teamName}`" />
+    <Dialog v-if="isVideo" v-model:visible="previewVisible" modal header="Video">
+      <video v-if="previewVisible" :src="picture.url" controls playsinline style="max-width: 90vw; max-height: 75vh" />
+    </Dialog>
+    <PicturePreview v-else v-model:visible="previewVisible" :src="picture.url" :alt="`Bild von ${picture.teamName}`" />
   </div>
 </template>
 
@@ -41,6 +44,7 @@ import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
 import {computed, ref} from 'vue';
 import {pictureTooOldWarningActive} from '../pictureLib';
 import PicturePreview from './pictures/PicturePreview.vue';
+import Dialog from 'primevue/dialog';
 
 const props = defineProps({
   picture:  {
@@ -57,6 +61,7 @@ const props = defineProps({
 
 const emit = defineEmits(['picture-selected']);
 const previewVisible = ref(false);
+const isVideo = computed(() => props.picture.contentType?.startsWith('video/'));
 
 const oldPicWarningActive = computed(() => {
   return pictureTooOldWarningActive(props.picture);

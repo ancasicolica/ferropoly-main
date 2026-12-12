@@ -20,6 +20,7 @@ function announcePicture(gameId, teamId, options, callback) {
     message,
     propertyId,
     challengeId: get(options, 'challengeId', undefined),
+    contentType: get(options, 'contentType', 'image/jpeg'),
     authToken,
     lastModifiedDate
   }).then(resp => {
@@ -40,7 +41,7 @@ function announcePicture(gameId, teamId, options, callback) {
 function uploadPicture(uploadUrl, imageData, callback) {
   axios.put(uploadUrl, imageData, {
       headers: {
-        'Content-Type': 'image/jpeg'
+        'Content-Type': imageData.type || 'image/jpeg'
       }
     }
   ).then(() => {

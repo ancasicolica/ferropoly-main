@@ -276,9 +276,10 @@ const uploadPendingPictures = async () => {
 
 const uploadPendingPicture = async picture => {
   try {
-    const dataURL = await readImage(picture.file);
-    const largeBlob = await processImage(dataURL, {thumbnail: false});
-    const thumbBlob = await processImage(dataURL, {thumbnail: true});
+    const isVideo = picture.file.type && picture.file.type.startsWith('video/');
+    const dataURL = isVideo ? null : await readImage(picture.file);
+    const largeBlob = isVideo ? picture.file : await processImage(dataURL, {thumbnail: false});
+    const thumbBlob = isVideo ? await createVideoThumbnail() : await processImage(dataURL, {thumbnail: true});
     const success = await performUpload(largeBlob, thumbBlob, picture.lastModifiedDate, picture);
     if (success) {
       await removePendingPicture(picture.id);
@@ -288,7 +289,7 @@ const uploadPendingPicture = async picture => {
     return false;
   }
   catch (err) {
-    handleError('Gespeichertes Bild konnte nicht verarbeitet oder entfernt werden', err);
+    handleError('Gespeicherte Datei konnte nicht verarbeitet oder entfernt werden', err);
     return false;
   }
 };
@@ -322,11 +323,11 @@ const onFileSelect = async (event, challengeId = null) => {
       await uploadPendingPicture(picture);
     }
     else {
-      toast.add({severity: 'info', summary: 'Bild gespeichert', detail: 'Das Bild wird bei der nächsten Verbindung hochgeladen.', life: 5000});
+      toast.add({severity: 'info', summary: 'Datei gespeichert', detail: 'Die Datei wird bei der nächsten Verbindung hochgeladen.', life: 5000});
     }
   }
   catch (error) {
-    handleError(saved ? 'Bild bleibt lokal gespeichert' : 'Bild konnte nicht lokal gespeichert werden', error, saved);
+    handleError(saved ? 'Datei bleibt lokal gespeichert' : 'Datei konnte nicht lokal gespeichert werden', error, saved);
   }
   finally {
     isUploading.value = false;
@@ -334,6 +335,21 @@ const onFileSelect = async (event, challengeId = null) => {
 };
 
 defineExpose({onFileSelect, isUploading, retryStatus});
+
+const createVideoThumbnail = () => new Promise((resolve, reject) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 360;
+  canvas.height = 270;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'white';
+  ctx.font = '64px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('▶', 180, 135);
+  canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Video-Vorschau konnte nicht erstellt werden')), 'image/jpeg', 0.8);
+});
 
 /**
  * Resizes and crops image using canvas
@@ -434,6 +450,7 @@ const performUpload = async (largeBlob, thumbBlob, lastModifiedDate, picture = {
         lastModifiedDate,
         propertyId: picture.propertyId !== undefined ? picture.propertyId : selectedProperty.value,
         challengeId: picture.challengeId,
+        contentType: largeBlob.type || 'image/jpeg',
         position: picture.position
       }, callback);
     });
@@ -450,7 +467,7 @@ const performUpload = async (largeBlob, thumbBlob, lastModifiedDate, picture = {
     console.log('Upload complete', data);
     uploadSuccess.value        = true;
     uploadedThumbnailUrl.value = data.thumbnail;
-    toast.add({severity: 'success', summary: 'Erfolg', detail: 'Bild erfolgreich hochgeladen', life: 5000});
+    toast.add({severity: 'success', summary: 'Erfolg', detail: 'Datei erfolgreich hochgeladen', life: 5000});
 
     // Refresh pictures in store
     picBucketStore.fetchPictures({gameId, teamId});
@@ -467,7 +484,7 @@ const handleError = (infoText, err, saved = true) => {
   toast.add({
     severity: 'error',
     summary:  'Upload fehlgeschlagen',
-    detail:   `${infoText}: ${err.message || err}.${saved ? ' Das Bild bleibt lokal gespeichert und kann später erneut hochgeladen werden.' : ' Bitte versuche es erneut oder sichere das Foto auf Deinem Gerät.'}`,
+    detail:   `${infoText}: ${err.message || err}.${saved ? ' Die Datei bleibt lokal gespeichert und kann später erneut hochgeladen werden.' : ' Bitte versuche es erneut oder sichere die Datei auf Deinem Gerät.'}`,
     life:     5000
   });
 };

@@ -19,6 +19,7 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
   const teamId           = req.params.teamId;
   const propertyId       = req.body.propertyId;
   const challengeId      = req.body.challengeId;
+  const contentType      = req.body.contentType || 'image/jpeg';
   const message          = req.body.message;
   const position         = req.body.position;
   const lastModifiedDate = req.body.lastModifiedDate;
@@ -32,8 +33,12 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
     return res.status(401).send({message: 'Permission denied (2)'});
   }
 
+  if (!['image/jpeg', 'video/mp4', 'video/quicktime', 'video/webm'].includes(contentType) || (contentType.startsWith('video/') && !challengeId)) {
+    return res.status(400).send({message: 'Nicht unterstützter Medientyp'});
+  }
+
   accessor.verifyPlayer(user, gameId, teamId).then(() => {
-    picBucket.announceUpload(gameId, teamId, {propertyId, message, user, position, lastModifiedDate, challengeId})
+    picBucket.announceUpload(gameId, teamId, {propertyId, message, user, position, lastModifiedDate, challengeId, contentType})
       .then(info => {
         res.send(info);
       })

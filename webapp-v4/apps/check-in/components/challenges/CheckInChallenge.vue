@@ -39,26 +39,34 @@
                     auto custom-upload choose-label="Foto aufnehmen" @select="uploadPicture">
           <template #chooseicon><FontAwesomeIcon :icon="faCamera" /></template>
         </FileUpload>
+        <FileUpload mode="basic" accept="video/mp4,video/quicktime,video/webm" :max-file-size="100000000"
+                    :disabled="!checkInUpload || checkInUpload.isUploading"
+                    auto custom-upload choose-label="Video auswählen (max. 100 MB)" @select="uploadPicture" />
         <FileUpload mode="basic" accept="image/*" :max-file-size="10000000"
                     :disabled="!checkInUpload || checkInUpload.isUploading"
                     auto custom-upload choose-label="Bild auswählen" @select="uploadPicture">
           <template #chooseicon><FontAwesomeIcon :icon="faImage" /></template>
         </FileUpload>
-        <p v-if="checkInUpload?.isUploading" role="status">{{ checkInUpload.retryStatus || 'Bild wird verarbeitet und hochgeladen...' }}</p>
+        <p v-if="checkInUpload?.isUploading" role="status">{{ checkInUpload.retryStatus || 'Datei wird verarbeitet und hochgeladen...' }}</p>
       </template>
-      <p v-else>Bilder können nur während dem Spiel hochgeladen werden.</p>
+      <p v-else>Bilder und Videos können nur während dem Spiel hochgeladen werden.</p>
       <div v-if="challengePictures.length" class="challenge-pictures">
         <div class="detail">
-          <dt>Bereits hochgeladene Bilder</dt>
+          <dt>Bereits hochgeladene Bilder und Videos</dt>
           <dd>
             <button v-for="picture in challengePictures" :key="picture._id" type="button"
-                    class="challenge-picture" aria-label="Bild vergrössern" @click="selectedPicture = picture">
+                    class="challenge-picture" :aria-label="picture.contentType?.startsWith('video/') ? 'Video abspielen' : 'Bild vergrössern'" @click="selectedPicture = picture">
               <img :src="picture.thumbnail" alt="Challenge-Bild" loading="lazy" />
+              <span v-if="picture.contentType?.startsWith('video/')">▶ Video</span>
             </button>
           </dd>
         </div>
       </div>
-      <PicturePreview v-if="selectedPicture" :visible="!!selectedPicture" :src="selectedPicture.url"
+      <Dialog v-if="selectedPicture?.contentType?.startsWith('video/')" :visible="true" modal header="Video"
+              @update:visible="selectedPicture = null">
+        <video :src="selectedPicture.url" controls playsinline style="max-width: 90vw; max-height: 75vh" />
+      </Dialog>
+      <PicturePreview v-else-if="selectedPicture" :visible="!!selectedPicture" :src="selectedPicture.url"
                       alt="Challenge-Bild" @update:visible="selectedPicture = null" />
     </div>
   </article>
@@ -69,6 +77,7 @@ import {Challenge} from '../../../../common/lib/Challenge';
 import {formatGameTime, formatPrice, formatTimestampAsAgo} from '../../../../common/lib/formatters';
 import {computed, inject, ref} from 'vue';
 import FileUpload from 'primevue/fileupload';
+import Dialog from 'primevue/dialog';
 import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
 import {faCamera, faImage} from '@fortawesome/free-solid-svg-icons';
 import {useGameplayStore} from '../../../../lib/store/GameplayStore';
