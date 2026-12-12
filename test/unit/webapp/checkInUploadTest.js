@@ -32,6 +32,7 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
     computed: fn => ({get value() { return fn(); }}),
     onMounted: callback => mounted.push(callback),
     onUnmounted() {},
+    defineExpose() {},
     useGameplayStore: () => ({gameActive: true}),
     useCheckInStore: () => ({gameId: 'game', team: {uuid: 'team'}}),
     usePicBucketStore: () => ({fetchPictures: () => calls.push('refresh')}),
@@ -215,8 +216,22 @@ test('stores a camera picture offline and resumes it after returning online', as
 test('check-in keeps the upload queue mounted while another page is displayed', () => {
   const root = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/components/CheckInRoot.vue'), 'utf8');
   assert.match(root, /import CheckInUpload from '\.\/upload\/CheckInUpload\.vue';/);
-  assert.match(root, /<CheckInUpload\s+v-show="\$route\.name === 'upload'"\s*\/>/);
+  assert.match(root, /<CheckInUpload\s+ref="checkInUpload"\s+v-show="\$route\.name === 'upload'"\s*\/>/);
   assert.match(root, /<router-view v-if="\$route\.name !== 'upload'"\s*\/>/);
+});
+
+test('offline challenge pictures retain their association when uploaded later', async () => {
+  const state = {pictures: [], online: false};
+  const upload = createUpload({}, 0, state);
+  upload.selectedProperty.value = 'unrelated-property';
+  await upload.onFileSelect({files: [{lastModified: 1}]}, 'challenge-1');
+  assert.equal(state.pictures.length, 1);
+  assert.equal(state.pictures[0].challengeId, 'challenge-1');
+  assert.equal(state.pictures[0].propertyId, null);
+  state.online = true;
+  await upload.uploadPendingPictures();
+  assert.equal(upload.announcements[0].challengeId, 'challenge-1');
+  assert.equal(state.pictures.length, 0);
 });
 
 test('keeps an image after exhausted retries for manual upload later', async () => {

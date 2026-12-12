@@ -22,7 +22,7 @@
           help-url="https://www.ferropoly.ch/hilfe/ferropoly-spiel/3-0/checkin/"
       />
       <div class="ferropoly-container">
-        <CheckInUpload v-show="$route.name === 'upload'" />
+        <CheckInUpload ref="checkInUpload" v-show="$route.name === 'upload'" />
         <router-view v-if="$route.name !== 'upload'" />
       </div>
     </div>
@@ -34,7 +34,7 @@
 import MenuBar from '../../../common/components/MenuBar.vue';
 import ProgressSpinner from 'primevue/progressspinner';
 import CheckInUpload from './upload/CheckInUpload.vue';
-import {onMounted, ref} from 'vue';
+import {onMounted, provide, ref} from 'vue';
 import {useCheckInStore} from '../store/CheckInStore';
 import {get, last, split} from 'lodash';
 import {DateTime} from 'luxon';
@@ -55,6 +55,8 @@ import {useToast} from 'primevue/usetoast';
 import {useChallengesStore} from '../../../common/store/challengesStore';
 
 const toast            = useToast();
+const checkInUpload    = ref(null);
+provide('checkInUpload', checkInUpload);
 const isInitialLoading = ref(true);
 const elements         = split(window.location.pathname, '/');
 let gameId             = last(elements);

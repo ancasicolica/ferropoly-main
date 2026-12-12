@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const base = path.join(__dirname, '../../../webapp-v4/apps/check-in');
+const read = file => fs.readFileSync(path.join(base, file), 'utf8');
+
+test('challenge uploads use the persistent uploader and retain the challenge association', () => {
+  const challenge = read('components/challenges/CheckInChallenge.vue');
+  const root = read('components/CheckInRoot.vue');
+  const upload = read('components/upload/CheckInUpload.vue');
+  const api = read('lib/picUploader.js');
+
+  assert.match(challenge, /v-if="challenge\.proof\.picture/);
+  assert.match(challenge, /capture: 'environment'/);
+  assert.match(challenge, /challenge\._id/);
+  assert.match(root, /provide\('checkInUpload'/);
+  assert.match(upload, /challengeId: picture\.challengeId/);
+  assert.match(upload, /challengeId[,}]/);
+  assert.match(api, /challengeId: get\(options, 'challengeId'/);
+});

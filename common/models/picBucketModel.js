@@ -11,7 +11,10 @@ const logger          = require('../lib/logger').getLogger('picBucketModel');
  */
 const picBucketSchema = mongoose.Schema({
   _id:              String,
-  gameId:           String,
+  gameId:           {
+    type:     String,
+    required: true
+  },
   teamId:           String, // Set only if relevant, otherwise undefined
   filename:         String,
   message:          String, // This is a message for the picture
@@ -19,6 +22,7 @@ const picBucketSchema = mongoose.Schema({
   thumbnail:        String, // URL to the thumbnail
   user:             String,
   propertyId:       String, // Property ID of an associated property (if any)
+  challengeId:      String, // Challenge ID (if any)
   position:         {
     lat:      Number,
     lng:      Number,

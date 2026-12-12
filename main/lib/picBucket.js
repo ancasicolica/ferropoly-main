@@ -78,6 +78,7 @@ class PicBucket extends EventEmitter {
     pic.url              = `${self.settings.baseUrl}/${self.bucketName}/${filename}`;
     pic.thumbnail        = `${self.settings.baseUrl}/${self.bucketName}/${thumbname}`;
     pic.propertyId       = _.get(options, 'propertyId', undefined);
+    pic.challengeId      = _.get(options, 'challengeId', undefined);
     pic.user             = _.get(options, 'user', 'unbekannt');
     pic.lastModifiedDate = _.get(options, 'lastModifiedDate', undefined);
     pic.position         = {

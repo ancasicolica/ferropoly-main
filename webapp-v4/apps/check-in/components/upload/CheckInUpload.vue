@@ -293,7 +293,7 @@ const uploadPendingPicture = async picture => {
   }
 };
 
-const onFileSelect = async (event) => {
+const onFileSelect = async (event, challengeId = null) => {
   const file = event.files[0];
   if (!file || isUploading.value) {
     return;
@@ -310,7 +310,8 @@ const onFileSelect = async (event) => {
       file,
       gameId: checkInStore.gameId,
       teamId: checkInStore.team.uuid,
-      propertyId: selectedProperty.value,
+      propertyId: challengeId ? null : selectedProperty.value,
+      challengeId,
       lastModifiedDate: new Date(file.lastModified || Date.now()).toISOString(),
       position: position ? {lat: position.lat, lng: position.lng, accuracy: position.accuracy} : null
     };
@@ -331,6 +332,8 @@ const onFileSelect = async (event) => {
     isUploading.value = false;
   }
 };
+
+defineExpose({onFileSelect, isUploading, retryStatus});
 
 /**
  * Resizes and crops image using canvas
@@ -430,6 +433,7 @@ const performUpload = async (largeBlob, thumbBlob, lastModifiedDate, picture = {
         authToken,
         lastModifiedDate,
         propertyId: picture.propertyId !== undefined ? picture.propertyId : selectedProperty.value,
+        challengeId: picture.challengeId,
         position: picture.position
       }, callback);
     });

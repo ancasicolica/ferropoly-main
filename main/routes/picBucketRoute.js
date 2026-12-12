@@ -18,6 +18,7 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
   const gameId           = req.params.gameId;
   const teamId           = req.params.teamId;
   const propertyId       = req.body.propertyId;
+  const challengeId      = req.body.challengeId;
   const message          = req.body.message;
   const position         = req.body.position;
   const lastModifiedDate = req.body.lastModifiedDate;
@@ -32,7 +33,7 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
   }
 
   accessor.verifyPlayer(user, gameId, teamId).then(() => {
-    picBucket.announceUpload(gameId, teamId, {propertyId, message, user, position, lastModifiedDate})
+    picBucket.announceUpload(gameId, teamId, {propertyId, message, user, position, lastModifiedDate, challengeId})
       .then(info => {
         res.send(info);
       })

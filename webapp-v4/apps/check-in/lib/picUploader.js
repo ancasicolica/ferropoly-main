@@ -19,6 +19,7 @@ function announcePicture(gameId, teamId, options, callback) {
     position: get(options, 'position', geograph.getLastLocation()),
     message,
     propertyId,
+    challengeId: get(options, 'challengeId', undefined),
     authToken,
     lastModifiedDate
   }).then(resp => {
