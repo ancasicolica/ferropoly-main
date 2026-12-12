@@ -32,57 +32,25 @@
         </dd>
       </div>
     </dl>
-    <div v-if="challenge.proof.picture" class="flex flex-col gap-2 mt-4">
-      <template v-if="gameplayStore.gameActive">
-        <FileUpload mode="basic" accept="image/*" :pt="{input: {capture: 'environment'}}"
-                    :max-file-size="10000000" :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Foto aufnehmen" @select="uploadPicture">
-          <template #chooseicon><FontAwesomeIcon :icon="faCamera" /></template>
-        </FileUpload>
-        <FileUpload mode="basic" accept="video/mp4,video/quicktime,video/webm" :max-file-size="100000000"
-                    :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Video auswählen (max. 100 MB)" @select="uploadPicture" />
-        <FileUpload mode="basic" accept="image/*" :max-file-size="10000000"
-                    :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Bild auswählen" @select="uploadPicture">
-          <template #chooseicon><FontAwesomeIcon :icon="faImage" /></template>
-        </FileUpload>
-        <p v-if="checkInUpload?.isUploading" role="status">{{ checkInUpload.retryStatus || 'Datei wird verarbeitet und hochgeladen...' }}</p>
-      </template>
-      <p v-else>Bilder und Videos können nur während dem Spiel hochgeladen werden.</p>
-      <div v-if="challengePictures.length" class="challenge-pictures">
-        <div class="detail">
-          <dt>Bereits hochgeladene Bilder und Videos</dt>
-          <dd>
-            <button v-for="picture in challengePictures" :key="picture._id" type="button"
-                    class="challenge-picture" :aria-label="picture.contentType?.startsWith('video/') ? 'Video abspielen' : 'Bild vergrössern'" @click="selectedPicture = picture">
-              <img :src="picture.thumbnail" alt="Challenge-Bild" loading="lazy" />
-              <span v-if="picture.contentType?.startsWith('video/')">▶ Video</span>
-            </button>
-          </dd>
-        </div>
-      </div>
-      <Dialog v-if="selectedPicture?.contentType?.startsWith('video/')" :visible="true" modal header="Video"
-              @update:visible="selectedPicture = null">
-        <video :src="selectedPicture.url" controls playsinline style="max-width: 90vw; max-height: 75vh" />
-      </Dialog>
-      <PicturePreview v-else-if="selectedPicture" :visible="!!selectedPicture" :src="selectedPicture.url"
-                      alt="Challenge-Bild" @update:visible="selectedPicture = null" />
-    </div>
+    <CheckInChallengeTextForm v-model="textContribution" :challenge="challenge" :is-submitting="isSubmittingText"
+                              :error="textContributionError" @submit="submitTextContribution" />
+    <CheckInChallengePictures :challenge="challenge" />
+    <CheckInChallengeTextList v-if="challenge.proof.text" :contributions="challengeContributions" />
   </article>
 </template>
 
 <script setup>
 import {Challenge} from '../../../../common/lib/Challenge';
 import {formatGameTime, formatPrice, formatTimestampAsAgo} from '../../../../common/lib/formatters';
-import {computed, inject, ref} from 'vue';
-import FileUpload from 'primevue/fileupload';
-import Dialog from 'primevue/dialog';
-import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
-import {faCamera, faImage} from '@fortawesome/free-solid-svg-icons';
-import {useGameplayStore} from '../../../../lib/store/GameplayStore';
-import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';
-import PicturePreview from '../../../../lib/components/pictures/PicturePreview.vue';
+import {onMounted, ref} from 'vue';
+import axios from 'axios';
+import {useToast} from 'primevue/usetoast';
+import {useCheckInStore} from '../../store/CheckInStore';
+import {useChallengesStore} from '../../../../common/store/challengesStore';
+import {getAuthToken} from '../../../../common/adapters/authToken';
+import CheckInChallengeTextForm from './CheckInChallengeTextForm.vue';
+import CheckInChallengePictures from './CheckInChallengePictures.vue';
+import CheckInChallengeTextList from './CheckInChallengeTextList.vue';
 
 const props = defineProps({
   challenge: {
@@ -94,13 +62,60 @@ const props = defineProps({
   }
 });
 
-const checkInUpload = inject('checkInUpload');
-const gameplayStore = useGameplayStore();
-const picBucketStore = usePicBucketStore();
-const selectedPicture = ref(null);
-const challengePictures = computed(() => picBucketStore.pictures.filter(picture =>
-  picture.challengeId && picture.challengeId === props.challenge._id));
-const uploadPicture = event => checkInUpload.value?.onFileSelect(event, props.challenge._id);
+const checkInStore = useCheckInStore();
+const challengesStore = useChallengesStore();
+const toast = useToast();
+const textContribution = ref('');
+const challengeContributions = ref([]);
+const isSubmittingText = ref(false);
+const textContributionError = ref('');
+
+async function fetchChallengeContributions() {
+  const gameId = challengesStore.gameId;
+  const teamId = checkInStore.team?.uuid;
+  if (!gameId || !teamId || !props.challenge._id) {
+    return;
+  }
+  try {
+    const response = await axios.get(`/challengeContribute/${encodeURIComponent(gameId)}/${encodeURIComponent(props.challenge._id)}/${encodeURIComponent(teamId)}`);
+    challengeContributions.value = response.data;
+  }
+  catch (err) {
+    textContributionError.value = err.response?.data?.message || 'Die übermittelten Texte konnten nicht geladen werden.';
+  }
+}
+
+async function submitTextContribution() {
+  const text = textContribution.value.trim();
+  const gameId = challengesStore.gameId;
+  const teamId = checkInStore.team?.uuid;
+  if (!text || !gameId || !teamId || isSubmittingText.value) {
+    return;
+  }
+
+  isSubmittingText.value = true;
+  textContributionError.value = '';
+  try {
+    const authToken = await getAuthToken();
+    const response = await axios.post(`/challengeContribute/${encodeURIComponent(gameId)}`, {
+      authToken,
+      challengeId: props.challenge._id,
+      teamId,
+      text
+    });
+    challengeContributions.value.push(response.data);
+    textContribution.value = '';
+    toast.add({severity: 'success', summary: 'Erfolg', detail: 'Der Text wurde übermittelt.', life: 5000});
+  }
+  catch (err) {
+    textContributionError.value = err.response?.data?.message || 'Der Text konnte nicht übermittelt werden.';
+  }
+  finally {
+    isSubmittingText.value = false;
+  }
+}
+
+onMounted(fetchChallengeContributions);
 
 </script>
 
@@ -148,30 +163,6 @@ const uploadPicture = event => checkInUpload.value?.onFileSelect(event, props.ch
 
 .relative-time {
   color: #475569;
-}
-
-.challenge-pictures {
-  width: 100%;
-
-  dd {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 0.5rem;
-  }
-}
-
-.challenge-picture {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-
-  img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 0.25rem;
-  }
 }
 
 .proof-options {

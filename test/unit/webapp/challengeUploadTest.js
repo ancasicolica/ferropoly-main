@@ -8,13 +8,15 @@ const read = file => fs.readFileSync(path.join(base, file), 'utf8');
 
 test('challenge uploads use the persistent uploader and retain the challenge association', () => {
   const challenge = read('components/challenges/CheckInChallenge.vue');
+  const pictures = read('components/challenges/CheckInChallengePictures.vue');
   const root = read('components/CheckInRoot.vue');
   const upload = read('components/upload/CheckInUpload.vue');
   const api = read('lib/picUploader.js');
 
-  assert.match(challenge, /v-if="challenge\.proof\.picture/);
-  assert.match(challenge, /capture: 'environment'/);
-  assert.match(challenge, /challenge\._id/);
+  assert.match(challenge, /<CheckInChallengePictures :challenge="challenge"\s*\/>/);
+  assert.match(pictures, /v-if="challenge\.proof\.picture/);
+  assert.match(pictures, /capture: 'environment'/);
+  assert.match(pictures, /onFileSelect\(event, props\.challenge\._id\)/);
   assert.match(root, /provide\('checkInUpload'/);
   assert.match(upload, /challengeId: picture\.challengeId/);
   assert.match(upload, /challengeId[,}]/);

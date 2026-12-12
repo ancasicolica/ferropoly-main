@@ -45,6 +45,7 @@ const aboutRoute                = require('../common/routes/about');
 const challengeRoute            = require('../common/routes/challenges');
 const picBucketRoute            = require('./routes/picBucketRoute');
 const gameplay                  = require('./routes/gameplay');
+const challengeContribution = require('./routes/challengeContribute');
 const {chromeDevtoolsWorkspace} = require('../common/lib/devtoolsWorkspace');
 
 
@@ -131,6 +132,7 @@ async function initMain() {
   app.use('/images', require('../common/routes/images'));
   login.init(app, settings);
   gameplay.init(app);
+  challengeContribution.init(app);
   app.use('/', require('./routes/index'));
   app.use('/test', require('./routes/test'));
   app.use('/cron', require('./routes/cron'));
