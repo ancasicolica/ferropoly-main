@@ -47,6 +47,19 @@
         <p v-if="checkInUpload?.isUploading" role="status">{{ checkInUpload.retryStatus || 'Bild wird verarbeitet und hochgeladen...' }}</p>
       </template>
       <p v-else>Bilder können nur während dem Spiel hochgeladen werden.</p>
+      <div v-if="challengePictures.length" class="challenge-pictures">
+        <div class="detail">
+          <dt>Bereits hochgeladene Bilder</dt>
+          <dd>
+            <button v-for="picture in challengePictures" :key="picture._id" type="button"
+                    class="challenge-picture" aria-label="Bild vergrössern" @click="selectedPicture = picture">
+              <img :src="picture.thumbnail" alt="Challenge-Bild" loading="lazy" />
+            </button>
+          </dd>
+        </div>
+      </div>
+      <PicturePreview v-if="selectedPicture" :visible="!!selectedPicture" :src="selectedPicture.url"
+                      alt="Challenge-Bild" @update:visible="selectedPicture = null" />
     </div>
   </article>
 </template>
@@ -54,11 +67,13 @@
 <script setup>
 import {Challenge} from '../../../../common/lib/Challenge';
 import {formatGameTime, formatPrice, formatTimestampAsAgo} from '../../../../common/lib/formatters';
-import {inject} from 'vue';
+import {computed, inject, ref} from 'vue';
 import FileUpload from 'primevue/fileupload';
 import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
 import {faCamera, faImage} from '@fortawesome/free-solid-svg-icons';
 import {useGameplayStore} from '../../../../lib/store/GameplayStore';
+import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';
+import PicturePreview from '../../../../lib/components/pictures/PicturePreview.vue';
 
 const props = defineProps({
   challenge: {
@@ -72,6 +87,10 @@ const props = defineProps({
 
 const checkInUpload = inject('checkInUpload');
 const gameplayStore = useGameplayStore();
+const picBucketStore = usePicBucketStore();
+const selectedPicture = ref(null);
+const challengePictures = computed(() => picBucketStore.pictures.filter(picture =>
+  picture.challengeId && picture.challengeId === props.challenge._id));
 const uploadPicture = event => checkInUpload.value?.onFileSelect(event, props.challenge._id);
 
 </script>
@@ -120,6 +139,30 @@ const uploadPicture = event => checkInUpload.value?.onFileSelect(event, props.ch
 
 .relative-time {
   color: #475569;
+}
+
+.challenge-pictures {
+  width: 100%;
+
+  dd {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 0.5rem;
+  }
+}
+
+.challenge-picture {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 0.25rem;
+  }
 }
 
 .proof-options {
