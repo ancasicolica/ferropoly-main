@@ -7,9 +7,9 @@
   <section v-if="contributions.length" class="challenge-text-list">
     <h3>Übermittelte Texte</h3>
     <article v-for="contribution in contributions" :key="contribution._id" class="challenge-text-entry">
-      <p class="challenge-text-content">{{ contribution.text }}</p>
-      <time class="challenge-text-timestamp" :datetime="contribution.createdAt">
-        {{ formatDateTime(contribution.createdAt) }}
+      <p class="challenge-text-content">{{ contribution.text || (contribution.picBucketId ? 'Bildbeweis hochgeladen' : '') }}</p>
+      <time class="challenge-text-timestamp" :datetime="contribution.timestamp">
+        {{ formatDateTime(contribution.timestamp) }}
       </time>
     </article>
   </section>

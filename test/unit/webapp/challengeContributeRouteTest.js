@@ -11,11 +11,16 @@ const router = {
 const contributions = [];
 const addedContributions = [];
 const challengeContribution = {
-  addContribution: async (...args) => {
+  addContribution: async (gameId, challengeId, teamId, options) => {
+    const args = [gameId, challengeId, teamId, options];
     addedContributions.push(args);
-    const contribution = {_id: `${addedContributions.length}`, gameId: args[0], challengeId: args[1], teamId: args[2], text: args[3], createdAt: new Date()};
-    contributions.push(contribution);
-    return contribution;
+    let challenge = contributions.find(entry => entry.gameId === gameId && entry.challengeId === challengeId && entry.teamId === teamId);
+    if (!challenge) {
+      challenge = {_id: `challenge-${contributions.length + 1}`, gameId, challengeId, teamId, contributions: [], createdAt: new Date(), updatedAt: new Date()};
+      contributions.push(challenge);
+    }
+    challenge.contributions.push({_id: `${addedContributions.length}`, text: options.text, picBucketId: options.picBucketId, timestamp: new Date()});
+    return challenge;
   },
   getContributions: async () => contributions
 };
@@ -64,8 +69,8 @@ test('challenge contributions can be posted repeatedly and fetched with timestam
       body: {authToken: 'token-1', challengeId, teamId, text}
     }, response);
     assert.equal(response.statusCode, 200);
-    assert.equal(response.body.text, text);
-    assert.ok(response.body.createdAt);
+    assert.equal(response.body.contributions.at(-1).text, text);
+    assert.ok(response.body.contributions.at(-1).timestamp);
   }
 
   const response = makeResponse();
@@ -75,9 +80,9 @@ test('challenge contributions can be posted repeatedly and fetched with timestam
   }, response);
 
   assert.equal(response.statusCode, 200);
-  assert.deepEqual(response.body.map(contribution => contribution.text), ['Erster Text', 'Zweiter Text']);
-  assert.ok(response.body.every(contribution => contribution.createdAt));
-  assert.deepEqual(addedContributions, [
+  assert.deepEqual(response.body.flatMap(challenge => challenge.contributions.map(contribution => contribution.text)), ['Erster Text', 'Zweiter Text']);
+  assert.ok(response.body.every(challenge => challenge.contributions.every(contribution => contribution.timestamp)));
+  assert.deepEqual(addedContributions.map(([addedGameId, addedChallengeId, addedTeamId, options]) => [addedGameId, addedChallengeId, addedTeamId, options.text]), [
     [gameId, challengeId, teamId, 'Erster Text'],
     [gameId, challengeId, teamId, 'Zweiter Text']
   ]);

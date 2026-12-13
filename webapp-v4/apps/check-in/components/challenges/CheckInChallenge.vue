@@ -101,7 +101,7 @@ async function fetchChallengeContributions() {
   }
   try {
     const response = await axios.get(`/challengeContribute/${encodeURIComponent(gameId)}/${encodeURIComponent(props.challenge._id)}/${encodeURIComponent(teamId)}`);
-    challengeContributions.value = response.data;
+    challengeContributions.value = response.data.flatMap(challenge => challenge.contributions || []);
   }
   catch (err) {
     textContributionError.value = err.response?.data?.message || 'Die übermittelten Texte konnten nicht geladen werden.';
@@ -129,7 +129,10 @@ async function submitTextContribution() {
       teamId,
       text
     });
-    challengeContributions.value.push(response.data);
+    const contribution = response.data.contributions?.at(-1);
+    if (contribution) {
+      challengeContributions.value.push(contribution);
+    }
     textContribution.value = '';
     toast.add({severity: 'success', summary: 'Erfolg', detail: 'Der Text wurde übermittelt.', life: 5000});
   }

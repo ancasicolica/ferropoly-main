@@ -56,7 +56,7 @@ router.post('/:gameId', async function (req, res) {
     return res.status(401).send({message: 'Zugriff nicht möglich'});
   }
   try {
-    const contribution = await challengeContribution.addContribution(gameId, challengeId, teamId, text);
+    const contribution = await challengeContribution.addContribution(gameId, challengeId, teamId, {text});
     return res.send(contribution);
   }
   catch (err) {

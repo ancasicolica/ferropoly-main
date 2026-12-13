@@ -55,6 +55,7 @@
           accept="image/*"
           :pt="{input: {capture: 'environment'}}"
           :max-file-size="10000000"
+          invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
           :disabled="isUploading"
           auto
           custom-upload
@@ -72,6 +73,7 @@
           name="demo[]"
           accept="image/*"
           :max-file-size="10000000"
+          invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
           :disabled="isUploading"
           auto
           custom-upload

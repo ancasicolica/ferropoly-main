@@ -8,14 +8,17 @@
     <div v-if="canContribute" class="challenge-picture-actions flex flex-col gap-2 mt-4">
       <template v-if="gameplayStore.gameActive">
         <FileUpload mode="basic" accept="image/*" :pt="{input: {capture: 'environment'}}"
-                    :max-file-size="10000000" :disabled="!checkInUpload || checkInUpload.isUploading"
+                    :max-file-size="10000000" invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
+                    :disabled="!checkInUpload || checkInUpload.isUploading"
                     auto custom-upload choose-label="Foto aufnehmen" @select="uploadPicture">
           <template #chooseicon><FontAwesomeIcon :icon="faCamera" /></template>
         </FileUpload>
-        <FileUpload mode="basic" accept="video/mp4,video/quicktime,video/webm" :max-file-size="100000000"
+        <FileUpload mode="basic" accept="video/mp4,video/quicktime,video/webm" :max-file-size="250000000"
+                    invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
                     :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Video auswählen (max. 100 MB)" @select="uploadPicture" />
+                    auto custom-upload choose-label="Video auswählen (max. 250 MB)" @select="uploadPicture" />
         <FileUpload mode="basic" accept="image/*" :max-file-size="10000000"
+                    invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
                     :disabled="!checkInUpload || checkInUpload.isUploading"
                     auto custom-upload choose-label="Bild auswählen" @select="uploadPicture">
           <template #chooseicon><FontAwesomeIcon :icon="faImage" /></template>

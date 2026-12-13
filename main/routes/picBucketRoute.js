@@ -4,12 +4,13 @@
  * Created: 01.03.23
  **/
 
-const express   = require('express');
-const router    = express.Router();
-const accessor  = require('../lib/accessor');
-const _         = require('lodash');
-const picBucket = require('../lib/picBucket')(require('../settings').picBucket);
-const logger    = require('../../common/lib/logger').getLogger('picBucketRoute');
+const express               = require('express');
+const router                = express.Router();
+const accessor              = require('../lib/accessor');
+const _                     = require('lodash');
+const picBucket             = require('../lib/picBucket')(require('../settings').picBucket);
+const logger                = require('../../common/lib/logger').getLogger('picBucketRoute');
+const challengeContribution = require('../../common/models/challengeContributionModel');
 
 /**
  * Route announcing a picture: intendion to upload, but pic is not uploaded yet
@@ -33,13 +34,25 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
     return res.status(401).send({message: 'Permission denied (2)'});
   }
 
-  if (!['image/jpeg', 'video/mp4', 'video/quicktime', 'video/webm'].includes(contentType) || (contentType.startsWith('video/') && !challengeId)) {
+  if (!['image/jpeg', 'video/mp4', 'video/quicktime',
+        'video/webm'].includes(contentType) || (contentType.startsWith('video/') && !challengeId)) {
     return res.status(400).send({message: 'Nicht unterstützter Medientyp'});
   }
 
   accessor.verifyPlayer(user, gameId, teamId).then(() => {
-    picBucket.announceUpload(gameId, teamId, {propertyId, message, user, position, lastModifiedDate, challengeId, contentType})
-      .then(info => {
+    picBucket.announceUpload(gameId, teamId, {
+      propertyId,
+      message,
+      user,
+      position,
+      lastModifiedDate,
+      challengeId,
+      contentType
+    })
+      .then(async info => {
+        if (challengeId) {
+          await challengeContribution.addContribution(gameId, challengeId, teamId, {picBucketId: info.id});
+        }
         res.send(info);
       })
       .catch(err => {
