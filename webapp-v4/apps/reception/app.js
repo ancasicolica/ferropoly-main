@@ -17,6 +17,7 @@ import RulesRoot from './components/rules/RulesRoot.vue';
 import StatisticsRoot from './components/statistics/StatisticsRoot.vue';
 import ServiceRoot from './components/service/ServiceRoot.vue';
 import StornoRoot from './components/storno/StornoRoot.vue';
+import ReceptionChallengesRoot from './components/challenges/ReceptionChallengesRoot.vue';
 
 createWebApp( {
   routes: [
@@ -24,6 +25,7 @@ createWebApp( {
     {path: '/accounting', name: 'accounting', component: AccountingRoot },
     {path: '/call', name: 'call', component: CallRoot },
     {path: '/chance', name: 'chance', component: ChanceRoot },
+    {path: '/challenges', name: 'challenges', component: ReceptionChallengesRoot },
     {path: '/dashboard', name: 'dashboard', component: DashboardRoot },
     {path: '/map', name: 'map', component: MapRoot },
     {path: '/pictures', name: 'pictures', component: PicturesRoot },

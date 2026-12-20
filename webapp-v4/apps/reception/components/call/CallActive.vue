@@ -22,10 +22,11 @@
           @click="handleEndCall"
       />
     </h1>
-    <Tabs value="0">
+    <Tabs value="2">
       <TabList>
         <Tab value="0">Kaufen</Tab>
         <Tab value="1">Besitz</Tab>
+        <Tab value="2">Challenge</Tab>
       </TabList>
       <TabPanels>
         <TabPanel value="0">
@@ -33,6 +34,9 @@
         </TabPanel>
         <TabPanel value="1">
           <property-root></property-root>
+        </TabPanel>
+        <TabPanel value="2">
+          <call-challenge-root></call-challenge-root>
         </TabPanel>
       </TabPanels>
     </Tabs>
@@ -51,6 +55,7 @@ import {useReceptionStore} from '../../store/ReceptionStore';
 import {computed} from 'vue';
 import BuyRoot from './buy-tab/BuyRoot.vue';
 import PropertyRoot from './property-tab/PropertyRoot.vue';
+import CallChallengeRoot from './challenge-tab/CallChallengeRoot.vue';
 
 const receptionStore = useReceptionStore();
 

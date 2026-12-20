@@ -17,6 +17,7 @@ export const useReceptionStore = defineStore('Reception', {
     menuBarElements:   [
       {label: 'Übersicht', route: 'dashboard'},
       {label: 'Anruf behandeln', route: 'call'},
+      {label: 'Challenges', route: 'challenges'},
       {label: 'Karte', route: 'map'},
       {label: 'Bilder', route: 'pictures'},
       {label: 'Statistik', route: 'statistics'},

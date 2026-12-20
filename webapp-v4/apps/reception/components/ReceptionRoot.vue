@@ -91,6 +91,7 @@ import {useCronJobStore} from '../../../lib/store/CronJobStore';
 import {useTravelLogStore} from '../../../lib/store/TravelLogStore';
 import {useSocketStore} from '../../../lib/store/SocketStore';
 import FerroJumbotron from '../../../lib/components/FerroJumbotron.vue';
+import {useChallengesStore} from '../../../common/store/challengesStore';
 
 const receptionStore   = useReceptionStore();
 const receptionSocket  = getReceptionSocket();
@@ -104,6 +105,7 @@ const rulesStore       = useRulesStore();
 const cronJobStore     = useCronJobStore();
 const travelLogStore   = useTravelLogStore();
 const socketStore      = useSocketStore();
+const challengesStore   = useChallengesStore();
 
 const elements = split(window.location.pathname, '/');
 let gameId     = last(elements);
@@ -135,6 +137,8 @@ onMounted(() => {
         console.log('Init step 8');
         await travelLogStore.fetchLog(gameId);
         console.log('Init step 9');
+        await challengesStore.fetchData(gameId);
+        console.log('Init step 10');
         receptionSocket.initSocket({
           url:       staticData.socketUrl,
           authToken: staticData.authToken.id,
