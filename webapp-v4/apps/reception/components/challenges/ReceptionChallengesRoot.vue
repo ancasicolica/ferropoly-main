@@ -9,7 +9,10 @@
     <div class="ferropoly-container">
       <div class="challenges-layout">
         <div class="challenges-list">
-          <challenges-list v-if="challengesStore.challenges.length" />
+          <challenges-list
+              v-if="challengesStore.challenges.length"
+              show-active-filter
+          />
           <p v-else>Lege eine erste Challenge an, damit diese hier angezeigt wird</p>
         </div>
       </div>
