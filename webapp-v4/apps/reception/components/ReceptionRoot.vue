@@ -45,15 +45,15 @@
       <ProgressSpinner />
       <span class="mt-4 font-medium text-lg">Lade Spieldaten...</span>
     </div>
-    <div v-else>
+    <div v-else :class="{'challenges-viewport': $route.name === 'challenges'}">
       <menu-bar
           :elements="receptionStore.menuBarElements"
           show-online-status
           :online="socketStore.connected"
           :help-url="receptionStore.helpUrl"
       />
-      <div class="ferropoly-container">
-        <div v-if="gameplayStore.isFinalized">
+      <div class="ferropoly-container" :class="{'challenges-content': $route.name === 'challenges'}">
+        <div v-if="gameplayStore.isFinalized" :class="{'challenges-content': $route.name === 'challenges'}">
           <router-view />
         </div>
         <div v-else>
@@ -169,6 +169,8 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+.challenges-viewport { display: flex; flex-direction: column; height: 100dvh; }
+.challenges-content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 #confirm-icon {
   font-size: xxx-large;
 }

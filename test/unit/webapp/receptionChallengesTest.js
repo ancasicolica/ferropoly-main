@@ -49,18 +49,56 @@ test('Beitragsdetails folgen Auswahl, Medien und Challenge-Wechsel', async () =>
   const store = ref({currentChallenge: {contributions: [contribution]}});
   const state = component('ChallengeHandler.vue', {
     useChallengesStore: () => store.value, useTeamsStore: () => ({idToTeamName: () => 'Teamname'}),
-    usePicBucketStore: () => ({pictures: [{_id: 'pic', url: '/pic'}]}),
-    computed, ref, watch, Dialog: {}, ChallengeOverview: {}, ContributionCard: {}
+    computed, ref, watch, ContributionEditor: {}, ChallengeOverview: {}, ContributionCard: {}
   });
   assert.equal(state.teamName('team'), 'Teamname');
-  assert.equal(state.pictureFor('pic').url, '/pic');
-  assert.equal(state.formatDate(null), '–');
   state.selectedId.value = 'one';
   assert.equal(state.selectedContribution.value._id, contribution._id);
   store.value.currentChallenge = {contributions: []};
   await nextTick();
   assert.equal(state.selectedId.value, null);
   assert.equal(state.selectedContribution.value, undefined);
+});
+
+test('Beitrag ersetzt Übersicht und Bilder öffnen den Zoom-Viewer', () => {
+  const filename = path.join(__dirname, '../../../webapp-v4/apps/reception/components/challenges/ChallengeHandler.vue');
+  const source = readFileSync(filename, 'utf8');
+  assert.match(source, /<template v-if="!selectedContribution">/);
+  assert.match(source, /<ContributionEditor v-else/);
+  assert.match(source, /@close="closeContribution"/);
+  assert.match(source, /overflow-y:\s*auto/);
+  assert.doesNotMatch(source, /<Dialog/);
+  const editorSource = readFileSync(path.join(path.dirname(filename), 'ContributionEditor.vue'), 'utf8');
+  assert.match(editorSource, /<PicturePreview/);
+  assert.match(editorSource, /@click="selectedPicture = pictureFor\(entry\.picBucketId\)"/);
+  assert.match(editorSource, /:src="selectedPicture\?\.url"/);
+  assert.match(editorSource, /@click="\$emit\('close'\)">Speichern/);
+  assert.match(editorSource, /@click="\$emit\('close'\)">Abbrechen/);
+  assert.doesNotMatch(editorSource, /overflow-y:\s*auto/);
+  const state = component('ChallengeHandler.vue', {
+    useChallengesStore: () => ({currentChallenge: {contributions: []}}),
+    useTeamsStore: () => ({}), computed, ref, watch, ContributionEditor: {}, ChallengeOverview: {}, ContributionCard: {}
+  });
+  state.selectedId.value = 'one';
+  state.closeContribution();
+  assert.equal(state.selectedId.value, null);
+  const editor = component('ContributionEditor.vue', {
+    usePicBucketStore: () => ({pictures: [{_id: 'pic', url: '/pic'}]}), ref, PicturePreview: {}
+  }, {contribution: {}, teamName: 'Team'});
+  assert.equal(editor.pictureFor('pic').url, '/pic');
+  assert.equal(editor.formatDate(null), '–');
+});
+
+test('Challenge-Seite begrenzt die Höhe und vermeidet verschachtelte Scrollbereiche', () => {
+  const directory = path.join(__dirname, '../../../webapp-v4/apps/reception/components');
+  const root = readFileSync(path.join(directory, 'ReceptionRoot.vue'), 'utf8');
+  const page = readFileSync(path.join(directory, 'challenges/ReceptionChallengesRoot.vue'), 'utf8');
+  assert.match(root, /\$route\.name === 'challenges'/);
+  assert.match(root, /height:\s*100dvh/);
+  assert.doesNotMatch(page, /height:\s*100dvh/);
+  assert.match(page, /\.challenges-list\s*\{[^}]*display:\s*flex/s);
+  assert.doesNotMatch(page, /\.challenges-list\s*\{[^}]*overflow-y:\s*auto/s);
+  assert.match(page, /\.challenges-list-content\s*\{[^}]*flex:\s*1/s);
 });
 
 test('Challenge-Übersicht zeigt ausgewählte Nachweise und behandelt fehlende Angaben', () => {

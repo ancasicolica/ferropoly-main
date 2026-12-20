@@ -69,7 +69,8 @@ onMounted(loadContributions);
 .challenges-page {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  flex: 1;
+  min-height: 0;
 }
 
 .ferropoly-container {
@@ -83,15 +84,22 @@ onMounted(loadContributions);
 }
 
 .challenges-list {
+  display: flex;
+  flex-direction: column;
   width: 18rem;
   flex-shrink: 0;
   min-height: 0;
-  overflow-y: auto;
   border-right: 1px solid #d1d5db;
   padding-right: 1rem;
 }
 
+.challenges-list-content {
+  flex: 1;
+  height: auto;
+}
+
 .refresh-button {
+  flex-shrink: 0;
   margin-bottom: 0.75rem;
   cursor: pointer;
 }
@@ -99,7 +107,8 @@ onMounted(loadContributions);
 .challenges-editor {
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: hidden;
   padding-left: 1rem;
 }
 
