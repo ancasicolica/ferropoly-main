@@ -94,7 +94,7 @@ test('offline challenge video is uploaded unchanged with its media type', async 
   const state = {pictures: [], online: false};
   const upload = createUpload({}, 0, state);
   const file = {type: 'video/quicktime', lastModified: 1};
-  await upload.onFileSelect({files: [file]}, 'challenge-1');
+  await upload.onFileSelect({files: [file]}, 'challenge-1', new Date(Date.now() + 60000).toISOString());
   state.online = true;
   await upload.uploadPendingPictures();
   assert.equal(upload.announcements[0].challengeId, 'challenge-1');
@@ -238,7 +238,7 @@ test('offline challenge pictures retain their association when uploaded later', 
   const state = {pictures: [], online: false};
   const upload = createUpload({}, 0, state);
   upload.selectedProperty.value = 'unrelated-property';
-  await upload.onFileSelect({files: [{lastModified: 1}]}, 'challenge-1');
+  await upload.onFileSelect({files: [{lastModified: 1}]}, 'challenge-1', new Date(Date.now() + 60000).toISOString());
   assert.equal(state.pictures.length, 1);
   assert.equal(state.pictures[0].challengeId, 'challenge-1');
   assert.equal(state.pictures[0].propertyId, null);
@@ -246,6 +246,20 @@ test('offline challenge pictures retain their association when uploaded later', 
   await upload.uploadPendingPictures();
   assert.equal(upload.announcements[0].challengeId, 'challenge-1');
   assert.equal(state.pictures.length, 0);
+});
+
+test('rejects expired challenge selections and removes expired queued uploads', async () => {
+  const end = new Date(Date.now() - 60000).toISOString();
+  const state = {pictures: [], online: false};
+  const upload = createUpload({}, 0, state);
+  await upload.onFileSelect({files: [{type: 'image/jpeg'}]}, 'challenge-1', end);
+  assert.equal(state.pictures.length, 0);
+
+  state.pictures.push({id: 1, gameId: 'game', teamId: 'team', challengeId: 'challenge-1', challengeEnd: end, file: {type: 'image/jpeg'}});
+  state.online = true;
+  await upload.uploadPendingPictures();
+  assert.equal(state.pictures.length, 0);
+  assert.deepEqual(upload.calls, []);
 });
 
 test('keeps an image after exhausted retries for manual upload later', async () => {

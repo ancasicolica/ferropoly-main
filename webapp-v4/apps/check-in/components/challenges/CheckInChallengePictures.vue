@@ -4,23 +4,23 @@
   Created: 12.12.2026
 -->
 <template>
-  <div v-if="challenge.proof.picture" class="challenge-picture-content">
+  <div v-if="challenge.proof.picture || challenge.proof.video" class="challenge-picture-content">
     <div v-if="canContribute" class="challenge-picture-actions flex flex-col gap-2 mt-4">
       <template v-if="gameplayStore.gameActive">
-        <FileUpload mode="basic" accept="image/*" :pt="{input: {capture: 'environment'}}"
+        <FileUpload v-if="challenge.proof.picture" mode="basic" accept="image/*" :pt="{input: {capture: 'environment'}}"
                     :max-file-size="10000000" invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
                     :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Foto aufnehmen" @select="uploadPicture">
+                    auto custom-upload choose-label="Foto aufnehmen" @select="uploadPicture($event, 'picture')">
           <template #chooseicon><FontAwesomeIcon :icon="faCamera" /></template>
         </FileUpload>
-        <FileUpload mode="basic" accept="video/mp4,video/quicktime,video/webm" :max-file-size="250000000"
+        <FileUpload v-if="challenge.proof.video" mode="basic" accept="video/mp4,video/quicktime,video/webm" :max-file-size="250000000"
                     invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
                     :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Video auswählen (max. 250 MB)" @select="uploadPicture" />
-        <FileUpload mode="basic" accept="image/*" :max-file-size="10000000"
+                    auto custom-upload choose-label="Video auswählen (max. 250 MB)" @select="uploadPicture($event, 'video')" />
+        <FileUpload v-if="challenge.proof.picture" mode="basic" accept="image/*" :max-file-size="10000000"
                     invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
                     :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Bild auswählen" @select="uploadPicture">
+                    auto custom-upload choose-label="Bild auswählen" @select="uploadPicture($event, 'picture')">
           <template #chooseicon><FontAwesomeIcon :icon="faImage" /></template>
         </FileUpload>
         <p v-if="checkInUpload?.isUploading" role="status">
@@ -54,6 +54,7 @@
 import {computed, inject, ref} from 'vue';
 import FileUpload from 'primevue/fileupload';
 import Dialog from 'primevue/dialog';
+import {useToast} from 'primevue/usetoast';
 import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
 import {faCamera, faImage} from '@fortawesome/free-solid-svg-icons';
 import {useGameplayStore} from '../../../../lib/store/GameplayStore';
@@ -74,13 +75,23 @@ const props = defineProps({
 const checkInUpload = inject('checkInUpload');
 const gameplayStore = useGameplayStore();
 const picBucketStore = usePicBucketStore();
+const toast = useToast();
 const selectedPicture = ref(null);
 const challengePictures = computed(() => picBucketStore.pictures.filter(picture =>
   picture.challengeId && picture.challengeId === props.challenge._id));
-const uploadPicture = event => {
-  if (props.canContribute) {
-    checkInUpload.value?.onFileSelect(event, props.challenge._id, props.challenge.schedule?.end);
+const uploadPicture = (event, mediaType) => {
+  if (!props.canContribute || !gameplayStore.gameActive) {
+    return;
   }
+  const file = event.files?.[0];
+  const validType = mediaType === 'picture' ? file?.type?.startsWith('image/') :
+    mediaType === 'video' && ['video/mp4', 'video/quicktime', 'video/webm'].includes(file?.type);
+  if (!props.challenge.proof[mediaType] || !validType || event.files.length !== 1 ||
+      file.size > (mediaType === 'picture' ? 10000000 : 250000000)) {
+    toast.add({severity: 'error', summary: 'Ungültige Datei', detail: 'Dieser Dateityp ist für den Nachweis nicht zugelassen.', life: 5000});
+    return;
+  }
+  checkInUpload.value?.onFileSelect(event, props.challenge._id, props.challenge.schedule?.end);
 };
 </script>
 

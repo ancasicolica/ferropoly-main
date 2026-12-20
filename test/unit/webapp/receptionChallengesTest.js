@@ -69,8 +69,10 @@ test('Challenge-Übersicht zeigt ausgewählte Nachweise und behandelt fehlende A
     computed, formatGameTime: () => '', formatTimestampAsAgo: () => ''
   }, props);
   assert.deepEqual(state.proofOptions.value.map(option => option.label), ['Foto', 'Text']);
-  props.challenge.proof = {picture: true, call: true, text: true};
-  assert.deepEqual(state.proofOptions.value.map(option => option.label), ['Foto', 'Anruf', 'Text']);
+  props.challenge.proof = {video: true};
+  assert.deepEqual(state.proofOptions.value.map(option => option.label), ['Video']);
+  props.challenge.proof = {picture: true, video: true, call: true, text: true};
+  assert.deepEqual(state.proofOptions.value.map(option => option.label), ['Foto', 'Video', 'Anruf', 'Text']);
   props.challenge.proof = undefined;
   assert.deepEqual(state.proofOptions.value, []);
   assert.equal(state.formatReward({min: 1000, max: 1000}), state.formatAmount(1000));

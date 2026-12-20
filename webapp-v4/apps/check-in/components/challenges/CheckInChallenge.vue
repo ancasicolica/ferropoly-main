@@ -26,7 +26,8 @@
       <div class="detail">
         <dt>Beweis einreichen durch</dt>
         <dd class="proof-options">
-          <span v-if="challenge.proof.picture">Bild oder Video</span>
+          <span v-if="challenge.proof.picture">Bild</span>
+          <span v-if="challenge.proof.video">Video</span>
           <span v-if="challenge.proof.text">Text</span>
           <span v-if="challenge.proof.call">Anruf</span>
         </dd>

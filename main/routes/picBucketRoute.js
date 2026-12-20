@@ -11,6 +11,7 @@ const _                     = require('lodash');
 const picBucket             = require('../lib/picBucket')(require('../settings').picBucket);
 const logger                = require('../../common/lib/logger').getLogger('picBucketRoute');
 const challengeContribution = require('../../common/models/challengeContributionModel');
+const challengeModel        = require('../../common/models/challengeModel');
 
 /**
  * Route announcing a picture: intendion to upload, but pic is not uploaded yet
@@ -39,25 +40,39 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
     return res.status(400).send({message: 'Nicht unterstützter Medientyp'});
   }
 
-  accessor.verifyPlayer(user, gameId, teamId).then(() => {
-    picBucket.announceUpload(gameId, teamId, {
-      propertyId,
-      message,
-      user,
-      position,
-      lastModifiedDate,
-      challengeId,
-      contentType
-    })
-      .then(async info => {
-        if (challengeId) {
-          await challengeContribution.addContribution(gameId, challengeId, teamId, {picBucketId: info.id});
+  if (challengeId && typeof challengeId !== 'string') {
+    return res.status(400).send({message: 'Ungültige Challenge'});
+  }
+
+  accessor.verifyPlayer(user, gameId, teamId).then(async () => {
+    try {
+      if (challengeId) {
+        const [challenge] = await challengeModel.getChallenge(gameId, challengeId);
+        if (!challenge) {
+          return res.status(404).send({message: 'Challenge nicht gefunden'});
         }
-        res.send(info);
-      })
-      .catch(err => {
-        return res.status(500).send({message: err.message});
-      })
+        const proofType = contentType === 'image/jpeg' ? 'picture' : 'video';
+        if (_.get(challenge, `proof.${proofType}`) !== true) {
+          return res.status(400).send({message: 'Medientyp für diese Challenge nicht erlaubt'});
+        }
+      }
+      const info = await picBucket.announceUpload(gameId, teamId, {
+        propertyId,
+        message,
+        user,
+        position,
+        lastModifiedDate,
+        challengeId,
+        contentType
+      });
+      if (challengeId) {
+        await challengeContribution.addContribution(gameId, challengeId, teamId, {picBucketId: info.id});
+      }
+      return res.send(info);
+    }
+    catch (err) {
+      return res.status(500).send({message: err.message});
+    }
   }).catch(err => {
     return res.status(401).send({message: 'Diese Aktion ist nicht erlaubt', err: err.message});
   })

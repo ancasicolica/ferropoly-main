@@ -34,6 +34,7 @@ import {formatGameTime, formatTimestampAsAgo} from '../../../../common/lib/forma
 const props = defineProps({challenge: {type: Object, required: true}});
 const proofOptions = computed(() => [
   {key: 'picture', label: 'Foto', icon: 'pi pi-camera'},
+  {key: 'video', label: 'Video', icon: 'pi pi-video'},
   {key: 'call', label: 'Anruf', icon: 'pi pi-phone'},
   {key: 'text', label: 'Text', icon: 'pi pi-file-edit'}
 ].filter(option => props.challenge.proof?.[option.key]));

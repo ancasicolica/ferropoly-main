@@ -13,10 +13,10 @@ test('challenge uploads use the persistent uploader and retain the challenge ass
   const upload = read('components/upload/CheckInUpload.vue');
   const api = read('lib/picUploader.js');
 
-  assert.match(challenge, /<CheckInChallengePictures :challenge="challenge"\s*\/>/);
+  assert.match(challenge, /<CheckInChallengePictures :challenge="challenge" :can-contribute="isWithinChallengePeriod"\s*\/>/);
   assert.match(pictures, /v-if="challenge\.proof\.picture/);
   assert.match(pictures, /capture: 'environment'/);
-  assert.match(pictures, /onFileSelect\(event, props\.challenge\._id\)/);
+  assert.match(pictures, /onFileSelect\(event, props\.challenge\._id, props\.challenge\.schedule\?\.end\)/);
   assert.match(root, /provide\('checkInUpload'/);
   assert.match(upload, /challengeId: picture\.challengeId/);
   assert.match(upload, /challengeId[,}]/);
