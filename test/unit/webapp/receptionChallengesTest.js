@@ -7,6 +7,13 @@ const path = require('node:path');
 
 function component(name, dependencies, props = {}, emit = () => {}) {
   const filename = path.join(__dirname, '../../../webapp-v4/apps/reception/components/challenges', name);
+  if (name === 'ChallengeHandler.vue' || name.endsWith('CallChallengeRoot.vue')) {
+    const source = readFileSync(path.join(__dirname, '../../../webapp-v4/apps/reception/components/challenges/useContributionReview.js'), 'utf8');
+    const code = source.replace(/^import .*;?$/gm, '').replace('export function useContributionReview', 'function useContributionReview');
+    dependencies.useContributionReview = new Function('ref', 'axios', 'getAuthToken', `${code}\nreturn useContributionReview;`)(
+      ref, dependencies.axios, dependencies.getAuthToken
+    );
+  }
   const {descriptor, errors} = parse(readFileSync(filename, 'utf8'), {filename});
   assert.deepEqual(errors, []);
   const script = compileScript(descriptor, {id: name});
@@ -16,6 +23,46 @@ function component(name, dependencies, props = {}, emit = () => {}) {
   const code = script.content.replace(/^import .*;?$/gm, '').replace('export default', 'return');
   return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies)).setup(props, {expose() {}, emit});
 }
+
+test('Anruf zeigt nur Teambeiträge und speichert Bewertungen', async () => {
+  const team = reactive({uuid: 'team', name: 'Team'});
+  const stored = {_id: 'one', review: null};
+  const challenges = [{_id: 'a', title: 'Challenge A', contributions: [stored]}, {_id: 'b', title: 'Challenge B'}];
+  let fail = false;
+  let posted;
+  class Contribution { constructor(item) { Object.assign(this, item); } }
+  const state = component('../call/challenge-tab/CallChallengeRoot.vue', {
+    computed, ref, watch() {}, Button: {}, ContributionCard: {}, ContributionEditor: {},
+    useReceptionStore: () => ({activeCall: {team}}),
+    useChallengesStore: () => ({gameId: 'game', challenges}),
+    usePicBucketStore: () => ({fetchPictures: async () => {}}),
+    ChallengeContribution: Contribution, getAuthToken: async () => 'token',
+    axios: {
+      get: async () => ({data: [{_id: 'one', teamId: 'team', challengeId: 'a'}, {_id: 'two', teamId: 'other', challengeId: 'b'}]}),
+      post: async (url, body) => { if (fail) throw new Error('offline'); posted = {url, body}; return {data: {review: [{accomplished: true}]}}; }
+    }
+  });
+  await state.loadContributions();
+  assert.equal(state.teamContributions.value.length, 1);
+  assert.equal(state.teamContributions.value[0].challenge.title, 'Challenge A');
+  state.selectedId.value = 'one';
+  const selectedContribution = state.selected.value.contribution;
+  fail = true;
+  const originalError = console.error;
+  console.error = () => {};
+  try { await state.saveReview({accomplished: true, reward: 1000}); } finally { console.error = originalError; }
+  assert.ok(state.saveError.value);
+  assert.equal(state.selectedId.value, 'one');
+  fail = false;
+  await state.saveReview({accomplished: true, reward: 1000});
+  assert.equal(posted.url, '/challengeContribute/game/a/team/review');
+  assert.equal(posted.body.authToken, 'token');
+  assert.equal(stored.review[0].accomplished, true);
+  assert.equal(selectedContribution.review[0].accomplished, true);
+  assert.equal(state.selectedId.value, null);
+  team.uuid = 'other';
+  assert.equal(state.teamContributions.value[0].contribution._id, 'two');
+});
 
 test('Empfang lädt und aktualisiert Beiträge aller Challenges und meldet Fehler', async () => {
   const challenges = [{_id: 'a'}, {_id: 'b'}];

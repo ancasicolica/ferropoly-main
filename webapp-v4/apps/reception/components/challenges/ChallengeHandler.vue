@@ -33,8 +33,7 @@
 import {useChallengesStore} from '../../../../common/store/challengesStore';
 import {useTeamsStore} from '../../../../lib/store/TeamsStore';
 import {computed, ref, watch} from 'vue';
-import axios from 'axios';
-import {getAuthToken} from '../../../../common/adapters/authToken';
+import {useContributionReview} from './useContributionReview';
 import ChallengeOverview from './ChallengeOverview.vue';
 import ContributionCard from './ContributionCard.vue';
 import ContributionEditor from './ContributionEditor.vue';
@@ -42,33 +41,11 @@ import ContributionEditor from './ContributionEditor.vue';
 const challengesStore = useChallengesStore();
 const teamsStore = useTeamsStore();
 const selectedId = ref(null);
-const saving = ref(false);
-const saveError = ref('');
 const challenge = computed(() => challengesStore.currentChallenge);
 const selectedContribution = computed(() => challenge.value?.contributions?.find(item => item._id === selectedId.value));
 const closeContribution = () => { selectedId.value = null; saveError.value = ''; };
+const {saving, saveError, saveReview} = useContributionReview(challengesStore, selectedContribution, closeContribution);
 watch(challenge, closeContribution);
-
-async function saveReview(review) {
-  if (saving.value || !selectedContribution.value) return;
-  const contribution = selectedContribution.value;
-  saving.value = true;
-  saveError.value = '';
-  try {
-    const authToken = await getAuthToken();
-    const gameId = encodeURIComponent(challengesStore.gameId);
-    const challengeId = encodeURIComponent(contribution.challengeId);
-    const teamId = encodeURIComponent(contribution.teamId);
-    const response = await axios.post(`/challengeContribute/${gameId}/${challengeId}/${teamId}/review`, {authToken, ...review});
-    Object.assign(contribution, response.data);
-    closeContribution();
-  } catch (error) {
-    console.error(error);
-    saveError.value = 'Die Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen.';
-  } finally {
-    saving.value = false;
-  }
-}
 
 const teamName = id => teamsStore.idToTeamName(id) || `Team ${id}`;
 
