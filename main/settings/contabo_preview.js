@@ -8,7 +8,7 @@ module.exports = function (settings) {
 
   settings.server = {
     port: 3104,
-    host: 'app.ferropoly.ch',
+    host: '127.0.0.1',
     url: 'https://spiel-preview.ferropoly.ch',
     serverId: 'spiel.ferropoly.ch-v' + settings.version
   };
