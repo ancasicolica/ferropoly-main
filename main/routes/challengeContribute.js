@@ -7,6 +7,7 @@
 const express               = require('express');
 const router                = express.Router();
 const challengeContribution = require('../../common/models/challengeContributionModel');
+const challengeModel        = require('../../common/models/challengeModel');
 const logger                = require('../../common/lib/logger').getLogger('routes:challengeContribution');
 const accessor              = require('../lib/accessor');
 const _                     = require('lodash');
@@ -62,6 +63,52 @@ router.post('/:gameId', async function (req, res) {
   catch (err) {
     logger.error(err);
     return res.status(500).send({message: `Problem beim Speichern: ${err.message}`});
+  }
+});
+
+router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
+  if (!req.body?.authToken || req.body.authToken !== req.session?.authToken || !req.session?.passport?.user) {
+    return res.status(401).send({message: 'Kein Zugriff möglich, bitte einloggen'});
+  }
+  const {gameId, challengeId, teamId} = req.params;
+  try {
+    const rights = await accessor.verify(req.session.passport.user, gameId, accessor.admin);
+    if (!rights?.hasAdminRights) {
+      return res.status(401).send({message: 'Zugriff nicht möglich'});
+    }
+  } catch (err) {
+    logger.error(err);
+    return res.status(401).send({message: 'Zugriff nicht möglich'});
+  }
+
+  const {accomplished, reward} = req.body;
+  const comment = req.body.comment === undefined ? '' : req.body.comment;
+  if (typeof accomplished !== 'boolean' || typeof comment !== 'string' ||
+    (!accomplished && comment.trim().length < 20) || typeof reward !== 'number' ||
+    !Number.isFinite(reward) || reward < 0 || (!accomplished && reward !== 0)) {
+    return res.status(400).send({message: 'Ungültige Bewertung'});
+  }
+  try {
+    const [challenge] = await challengeModel.getChallenge(gameId, challengeId);
+    if (!challenge) {
+      return res.status(404).send({message: 'Challenge nicht gefunden'});
+    }
+    const min = challenge.reward?.min;
+    const max = challenge.reward?.max;
+    if (accomplished && (!Number.isFinite(min) || !Number.isFinite(max) || min > max || reward < min || reward > max)) {
+      return res.status(400).send({message: 'Belohnung ausserhalb der Challenge-Grenzen'});
+    }
+    if (accomplished && reward < max && comment.trim().length < 20) {
+      return res.status(400).send({message: 'Bitte eine Begründung mit mindestens 20 Zeichen eingeben'});
+    }
+    const contribution = await challengeContribution.addReview(gameId, challengeId, teamId, {accomplished, reward, comment: comment.trim()});
+    if (!contribution) {
+      return res.status(404).send({message: 'Beitrag nicht gefunden oder bereits bewertet'});
+    }
+    return res.send(contribution);
+  } catch (err) {
+    logger.error(err);
+    return res.status(500).send({message: 'Problem beim Speichern der Bewertung'});
   }
 });
 

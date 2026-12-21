@@ -134,6 +134,15 @@ async function getContributions(gameId, challengeId = null, teamId = null) {
   return await ChallengeContribution.find(filter);
 }
 
+async function addReview(gameId, challengeId, teamId, review) {
+  const entry = {_id: new mongoose.Types.ObjectId(), timestamp: new Date(), ...review};
+  return await ChallengeContribution.findOneAndUpdate(
+    {gameId, challengeId, teamId, 'contributions.0': {$exists: true}, 'review.0': {$exists: false}},
+    [{$set: {review: {$concatArrays: [{$ifNull: ['$review', []]}, [{$literal: entry}]]}, updatedAt: new Date()}}],
+    {returnDocument: 'after', updatePipeline: true}
+  ).exec();
+}
+
 /**
  * Deletes all contributions of a game
  * @param gameId
@@ -144,6 +153,7 @@ async function deleteAllContributions(gameId) {
 
 module.exports = {
   addContribution,
+  addReview,
   getContributions,
   deleteAllContributions
 };

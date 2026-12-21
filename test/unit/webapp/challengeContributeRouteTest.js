@@ -32,6 +32,7 @@ const route = SandboxedModule.require(path.join(__dirname, '../../../main/routes
   requires: {
     express: {Router: () => router},
     '../../common/models/challengeContributionModel': challengeContribution,
+    '../../common/models/challengeModel': {},
     '../../common/lib/logger': {getLogger: () => ({error: () => {}})},
     '../lib/accessor': accessor,
     lodash: require('lodash')

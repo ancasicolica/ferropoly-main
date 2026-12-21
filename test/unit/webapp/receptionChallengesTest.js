@@ -2,10 +2,10 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {test} = require('node:test');
 const {parse, compileScript, compileTemplate} = require('@vue/compiler-sfc');
-const {computed, ref, watch, nextTick} = require('vue');
+const {computed, reactive, ref, watch, nextTick} = require('vue');
 const path = require('node:path');
 
-function component(name, dependencies, props = {}) {
+function component(name, dependencies, props = {}, emit = () => {}) {
   const filename = path.join(__dirname, '../../../webapp-v4/apps/reception/components/challenges', name);
   const {descriptor, errors} = parse(readFileSync(filename, 'utf8'), {filename});
   assert.deepEqual(errors, []);
@@ -14,7 +14,7 @@ function component(name, dependencies, props = {}) {
     compilerOptions: {bindingMetadata: script.bindings}});
   assert.deepEqual(template.errors, []);
   const code = script.content.replace(/^import .*;?$/gm, '').replace('export default', 'return');
-  return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies)).setup(props, {expose() {}});
+  return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies)).setup(props, {expose() {}, emit});
 }
 
 test('Empfang lädt und aktualisiert Beiträge aller Challenges und meldet Fehler', async () => {
@@ -72,8 +72,8 @@ test('Beitrag ersetzt Übersicht und Bilder öffnen den Zoom-Viewer', () => {
   assert.match(editorSource, /<PicturePreview/);
   assert.match(editorSource, /@click="selectedPicture = pictureFor\(entry\.picBucketId\)"/);
   assert.match(editorSource, /:src="selectedPicture\?\.url"/);
-  assert.match(editorSource, /@click="\$emit\('close'\)">Speichern/);
-  assert.match(editorSource, /@click="\$emit\('close'\)">Abbrechen/);
+  assert.match(editorSource, /<Button[^>]*label="Speichern"[^>]*:disabled="saving \|\| !commentValid"[^>]*@click="save"/);
+  assert.match(editorSource, /<Button[^>]*label="Abbrechen"[^>]*@click="\$emit\('close'\)"/);
   assert.doesNotMatch(editorSource, /overflow-y:\s*auto/);
   const state = component('ChallengeHandler.vue', {
     useChallengesStore: () => ({currentChallenge: {contributions: []}}),
@@ -83,10 +83,94 @@ test('Beitrag ersetzt Übersicht und Bilder öffnen den Zoom-Viewer', () => {
   state.closeContribution();
   assert.equal(state.selectedId.value, null);
   const editor = component('ContributionEditor.vue', {
-    usePicBucketStore: () => ({pictures: [{_id: 'pic', url: '/pic'}]}), ref, PicturePreview: {}
-  }, {contribution: {}, teamName: 'Team'});
+    usePicBucketStore: () => ({pictures: [{_id: 'pic', url: '/pic'}]}), ref, computed, Slider: {}, Textarea: {}, PicturePreview: {}
+  }, {contribution: {}, challenge: {}, teamName: 'Team'});
   assert.equal(editor.pictureFor('pic').url, '/pic');
   assert.equal(editor.formatDate(null), '–');
+});
+
+test('Bewertung prüft Nachweise und begründet abgelehnte Beiträge', () => {
+  const events = [];
+  const state = component('ContributionEditor.vue', {
+    usePicBucketStore: () => ({pictures: [{_id: 'photo', contentType: 'image/jpeg'}, {_id: 'video', contentType: 'video/mp4'}]}),
+    ref, computed, Slider: {}, Textarea: {}, PicturePreview: {}
+  }, {teamName: 'Team', challenge: {proof: {picture: true, video: true, text: true}, reward: {min: 1000, max: 5000}},
+    contribution: {contributions: [{picBucketId: 'photo'}, {text: 'Antwort'}]}}, (...args) => events.push(args));
+  assert.equal(state.reward.value, 5000);
+  assert.deepEqual(state.proofStatus.value.map(item => item.fulfilled), [true, false, true]);
+  state.save();
+  assert.match(state.validationError.value, /auswählen/);
+  state.accomplished.value = false;
+  assert.equal(state.commentPlaceholder.value, 'Begründe, weshalb die Challenge nicht erfüllt ist');
+  state.comment.value = 'zu kurz';
+  assert.equal(state.commentValid.value, false);
+  state.save();
+  assert.match(state.validationError.value, /20 Zeichen/);
+  assert.equal(events.length, 0);
+  state.comment.value = 'Eine ausreichende Begründung';
+  assert.equal(state.commentValid.value, true);
+  state.save();
+  assert.deepEqual(events[0], ['save', {accomplished: false, comment: 'Eine ausreichende Begründung', reward: 0}]);
+  state.accomplished.value = true;
+  state.comment.value = '';
+  assert.equal(state.commentValid.value, true);
+  state.reward.value = 3000;
+  assert.equal(state.commentPlaceholder.value, 'Begründe, weshalb nicht der Maximalbetrag bezahlt wird');
+  assert.equal(state.commentValid.value, false);
+  state.comment.value = '   1234567890123456789   ';
+  assert.equal(state.commentValid.value, false);
+  state.save();
+  assert.equal(events.length, 1);
+  state.comment.value = '12345678901234567890';
+  assert.equal(state.commentValid.value, true);
+  state.save();
+  assert.deepEqual(events[1], ['save', {accomplished: true, comment: '12345678901234567890', reward: 3000}]);
+  state.reward.value = 5000;
+  state.comment.value = '';
+  assert.equal(state.commentValid.value, true);
+  assert.equal(state.commentPlaceholder.value, '');
+});
+
+test('Bewertete Beiträge können nicht erneut bewertet werden', () => {
+  const source = readFileSync(path.join(__dirname, '../../../webapp-v4/apps/reception/components/challenges/ContributionEditor.vue'), 'utf8');
+  assert.match(source, /<section v-if="!hasReview" class="review-form">/);
+  assert.match(source, /<Button v-if="hasReview"[^>]*label="Zurück"[^>]*@click="\$emit\('close'\)"/);
+  const events = [];
+  const props = reactive({teamName: 'Team', challenge: {}, contribution: {review: null}});
+  const state = component('ContributionEditor.vue', {
+    usePicBucketStore: () => ({pictures: []}), ref, computed, Slider: {}, Textarea: {}, PicturePreview: {}
+  }, props, (...args) => events.push(args));
+  assert.equal(state.hasReview.value, false);
+  props.contribution.review = [{accomplished: false}];
+  assert.equal(state.hasReview.value, true);
+  state.accomplished.value = true;
+  state.save();
+  assert.deepEqual(events, []);
+});
+
+test('Bewertung wird gespeichert und bei Fehler bleibt der Editor geöffnet', async () => {
+  const contribution = {_id: 'one', challengeId: 'challenge', teamId: 'team', review: null};
+  let fail = true;
+  const state = component('ChallengeHandler.vue', {
+    useChallengesStore: () => ({gameId: 'game', currentChallenge: {contributions: [contribution]}}),
+    useTeamsStore: () => ({}), computed, ref, watch, ContributionEditor: {}, ChallengeOverview: {}, ContributionCard: {},
+    getAuthToken: async () => 'token', axios: {post: async (url, body) => {
+      assert.equal(url, '/challengeContribute/game/challenge/team/review');
+      assert.equal(body.authToken, 'token');
+      if (fail) throw new Error('offline');
+      return {data: {...contribution, review: [{accomplished: true}]}};
+    }}
+  });
+  state.selectedId.value = 'one';
+  const originalError = console.error;
+  console.error = () => {};
+  try { await state.saveReview({accomplished: true, reward: 1000, comment: ''}); } finally { console.error = originalError; }
+  assert.equal(state.selectedId.value, 'one');
+  assert.ok(state.saveError.value);
+  fail = false;
+  await state.saveReview({accomplished: true, reward: 1000, comment: ''});
+  assert.equal(state.selectedId.value, null);
+  assert.equal(contribution.review[0].accomplished, true);
 });
 
 test('Challenge-Seite begrenzt die Höhe und vermeidet verschachtelte Scrollbereiche', () => {
