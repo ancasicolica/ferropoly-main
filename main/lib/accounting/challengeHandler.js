@@ -18,6 +18,7 @@ const init = function (scheduler) {
       if (challenge) {
         ferroSocket.emitToGame(event.gameId, 'challenges', {type: CHALLENGE_START, challenge});
         await gameLog.addEntry({
+          gameId:    event.gameId,
           title:     'Challenge gestartet',
           saveTitle: 'Challenge gestartet',
           message:   `Die Challenge "${challenge.title}" ist aktiv.`,
@@ -30,6 +31,7 @@ const init = function (scheduler) {
       event.callback(null, event);
     }
     catch (err) {
+      logger.error(err);
       event.callback(err, event);
     }
   });
@@ -41,6 +43,7 @@ const init = function (scheduler) {
       event.callback(null, event);
     }
     catch (err) {
+      logger.error(err);
       event.callback(err, event);
     }
   });
@@ -52,6 +55,7 @@ const init = function (scheduler) {
       event.callback(null, event);
     }
     catch (err) {
+      logger.error(err);
       event.callback(err, event);
     }
   });

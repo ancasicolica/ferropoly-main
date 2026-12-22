@@ -14,6 +14,8 @@ const _                            = require('lodash');
 const {receiveFromBank}            = require('../lib/accounting/teamAccount');
 const {TEAM_TRANSACTION_CHALLENGE} = require('../../common/models/accounting/teamAccountTransactionTypes');
 const ferroSocketHandler           = require('../lib/ferroSocket');
+const gameLog = require('../lib/gameLog');
+const gameCache = require('../lib/gameCache');
 
 async function handleGetContributions(req, res, gameId, challengeId = null, teamId = null, allTeams = false) {
   const user = _.get(req.session, 'passport.user', 'nobody');
@@ -100,7 +102,7 @@ router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
     return res.status(400).send({message: 'Ungültige Bewertung'});
   }
   try {
-    const [challenge] = await challengeModel.getChallenge(gameId, challengeId);
+    const challenge = await challengeModel.getChallenge(gameId, challengeId);
     if (!challenge) {
       return res.status(404).send({message: 'Challenge nicht gefunden'});
     }
@@ -123,6 +125,15 @@ router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
     if (reward > 0) {
       // Pay to account
       await receiveFromBank(teamId, gameId, reward, `Belohnung für erfüllte Challenge "${challenge?.title}"`, TEAM_TRANSACTION_CHALLENGE);
+      const gameInfo =  await gameCache.getGameData(gameId);
+
+      const teamName = gameInfo.teams.get(teamId)?.data?.name ?? 'unbekannt';
+      await gameLog.addEntry({
+        gameId:    gameId,
+        title:     `${teamName} hat die Challenge "${challenge.title}" erfüllt.`,
+        saveTitle: `${teamName} hat die Challenge "${challenge.title}" erfüllt.`,
+        category:  gameLog.CAT_GENERAL
+      });
     }
     res.send(contribution);
     const ferroSocket = ferroSocketHandler.get();

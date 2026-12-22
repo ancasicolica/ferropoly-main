@@ -47,7 +47,7 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
   accessor.verifyPlayer(user, gameId, teamId).then(async () => {
     try {
       if (challengeId) {
-        const [challenge] = await challengeModel.getChallenge(gameId, challengeId);
+        const challenge = await challengeModel.getChallenge(gameId, challengeId);
         if (!challenge) {
           return res.status(404).send({message: 'Challenge nicht gefunden'});
         }
