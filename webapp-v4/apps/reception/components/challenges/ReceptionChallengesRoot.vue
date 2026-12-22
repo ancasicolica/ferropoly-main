@@ -6,6 +6,7 @@
 
 <template>
   <div class="challenges-page">
+    <call-active-warning-banner />
     <div class="ferropoly-container">
       <div class="challenges-layout">
         <div class="challenges-list">
@@ -36,6 +37,7 @@ import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';
 import {onMounted, ref} from 'vue';
 import axios from 'axios';
 import ChallengeHandler from './ChallengeHandler.vue';
+import CallActiveWarningBanner from '../CallActiveWarningBanner.vue';
 
 const challengesStore = useChallengesStore();
 const picBucketStore = usePicBucketStore();
