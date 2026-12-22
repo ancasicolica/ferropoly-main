@@ -53,7 +53,8 @@ import geograph from '../lib/geograph';
 import Toast from 'primevue/toast';
 import {useToast} from 'primevue/usetoast';
 import {useChallengesStore} from '../../../common/store/challengesStore';
-
+import {CHALLENGE_START, CHALLENGE_HALF_TIME, CHALLENGE_END} from '../../../../common/lib/schedulerEventTypes';
+import {Challenge} from '../../../common/lib/Challenge';
 const toast            = useToast();
 const checkInUpload    = ref(null);
 provide('checkInUpload', checkInUpload);
@@ -76,8 +77,6 @@ const geoLocationStore = useGeoLocationStore();
 const challengesStore  = useChallengesStore();
 
 function onPlayerPositionUpdateHandler(staticData) {
-
-  console.log('XXXX', staticData);
   return function (position) {
     receptionSocket.emit('player-position', {
       cmd:    'positionUpdate',
@@ -124,7 +123,8 @@ onMounted(() => {
           gameId:    gameId,
           teamId:    staticData?.team?.uuid
         });
-        receptionSocket.socket.on('building-allowed', onBuildingAllowed)
+        receptionSocket.socket.on('building-allowed', onBuildingAllowed);
+        receptionSocket.socket.on('challenges', onChallenges);
         const end = DateTime.now();
         console.log(`Data finally loaded, needed ${end.diff(start).as('seconds')} seconds`)
       })
@@ -143,6 +143,35 @@ function onBuildingAllowed() {
     detail:   'Die Mieten wurden ausbezahlt, es kann wieder gebaut werden!',
     life:     5000
   })
+}
+
+function onChallenges(info) {
+  if (info.type === CHALLENGE_START) {
+    toast.add({
+      severity: 'info',
+      summary:  'Challenge gestartet',
+      detail:   `Die Challenge "${info.challenge?.title}" hat soeben gestartet.`,
+      life:     5000
+    });
+    challengesStore.addChallenge(new Challenge(info.challenge));
+  }
+  else if (info.type === CHALLENGE_HALF_TIME) {
+    toast.add({
+      severity: 'info',
+      summary:  'Challenge Halbzeit',
+      detail:   `Die Halbe Zeit für die Challenge "${info.challenge?.title}" ist um, verpasse deinen Beitrag nicht!`,
+      life:     5000
+    });
+  }
+  else if (info.type === CHALLENGE_END) {
+    toast.add({
+      severity: 'info',
+      summary:  'Challenge beendet',
+      detail:   `Die Challenge "${info.challenge?.title}" ist beendet.`,
+      life:     5000
+    });
+    challengesStore.cleanChallenges();
+  }
 }
 
 </script>
