@@ -52,7 +52,9 @@ import {useToast} from 'primevue/usetoast';
 import Message from 'primevue/message';
 import {useCheckInStore} from '../../store/CheckInStore';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
+import {ChallengeContribution} from '../../../../common/lib/ChallengeContribution';
 import {getAuthToken} from '../../../../common/adapters/authToken';
+import {loadContributions} from '../../../../lib/adapters/challengeContributions';
 import CheckInChallengeTextForm from './CheckInChallengeTextForm.vue';
 import CheckInChallengePictures from './CheckInChallengePictures.vue';
 import CheckInChallengeTextList from './CheckInChallengeTextList.vue';
@@ -71,7 +73,8 @@ const checkInStore = useCheckInStore();
 const challengesStore = useChallengesStore();
 const toast = useToast();
 const textContribution = ref('');
-const challengeContributions = ref([]);
+const challengeContributions = computed(() => (props.challenge.contributions || [])
+  .flatMap(challengeContribution => challengeContribution.contributions || []));
 const isSubmittingText = ref(false);
 const textContributionError = ref('');
 const currentTime = ref(Date.now());
@@ -101,8 +104,8 @@ async function fetchChallengeContributions() {
     return;
   }
   try {
-    const response = await axios.get(`/challengeContribute/${encodeURIComponent(gameId)}/${encodeURIComponent(props.challenge._id)}/${encodeURIComponent(teamId)}`);
-    challengeContributions.value = response.data.flatMap(challenge => challenge.contributions || []);
+    const contributions = await loadContributions(gameId, {challengeId: props.challenge._id, teamId});
+    props.challenge.contributions = contributions;
   }
   catch (err) {
     textContributionError.value = err.response?.data?.message || 'Die übermittelten Texte konnten nicht geladen werden.';
@@ -130,9 +133,12 @@ async function submitTextContribution() {
       teamId,
       text
     });
-    const contribution = response.data.contributions?.at(-1);
-    if (contribution) {
-      challengeContributions.value.push(contribution);
+    const teamContribution = new ChallengeContribution(response.data);
+    const existingIndex = props.challenge.contributions.findIndex(contribution => contribution.teamId === teamId);
+    if (existingIndex < 0) {
+      props.challenge.contributions.push(teamContribution);
+    } else {
+      props.challenge.contributions[existingIndex] = teamContribution;
     }
     textContribution.value = '';
     toast.add({severity: 'success', summary: 'Erfolg', detail: 'Der Text wurde übermittelt.', life: 5000});

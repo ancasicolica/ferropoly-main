@@ -73,11 +73,12 @@ test('Empfang lädt und aktualisiert Beiträge aller Challenges und meldet Fehle
   const state = component('ReceptionChallengesRoot.vue', {
     ChallengesList: {}, ChallengeHandler: {}, CallActiveWarningBanner: {}, useChallengesStore: () => store,
     ChallengeContribution: Contribution, usePicBucketStore: () => ({fetchPictures: async () => { picturesLoaded++; }}),
-    onMounted() {}, ref, axios: {get: async url => {
-      assert.equal(url, '/challengeContribute/game%2F1');
+    fetchContributions: async gameId => {
+      assert.equal(gameId, 'game/1');
       if (fail) throw new Error('offline');
-      return {data: [{_id: 'one', challengeId: 'a'}, {_id: 'two', challengeId: 'b'}]};
-    }}
+      return [{_id: 'one', challengeId: 'a'}, {_id: 'two', challengeId: 'b'}].map(item => new Contribution(item));
+    },
+    onMounted() {}, ref
   });
   await state.loadContributions();
   assert.ok(challenges[0].contributions[0] instanceof Contribution);

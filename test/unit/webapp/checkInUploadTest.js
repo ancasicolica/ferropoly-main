@@ -36,6 +36,11 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
     defineExpose() {},
     useGameplayStore: () => ({gameActive: true}),
     useCheckInStore: () => ({gameId: 'game', team: {uuid: 'team'}}),
+    useChallengesStore: () => ({challenges: state.challenges || []}),
+    loadContributions: async (gameId, filters) => {
+      calls.push({gameId, filters});
+      return state.challengeContributions || [];
+    },
     usePicBucketStore: () => ({fetchPictures: () => calls.push('refresh')}),
     usePropertyStore: () => ({properties: new Map()}),
     useToast: () => ({add: toast => toasts.push(toast)}),
@@ -91,16 +96,37 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
 }
 
 test('offline challenge video is uploaded unchanged with its media type', async () => {
-  const state = {pictures: [], online: false};
+  const teamContribution = {_id: 'video-contribution', teamId: 'team', contributions: [{picBucketId: 'picture'}]};
+  const challenge = {_id: 'challenge-1', contributions: []};
+  const state = {pictures: [], online: false, challenges: [challenge], challengeContributions: [teamContribution]};
   const upload = createUpload({}, 0, state);
   const file = {type: 'video/quicktime', lastModified: 1};
-  await upload.onFileSelect({files: [file]}, 'challenge-1', new Date(Date.now() + 60000).toISOString());
+  await upload.onFileSelect({files: [file]}, challenge._id, new Date(Date.now() + 60000).toISOString());
   state.online = true;
   await upload.uploadPendingPictures();
   assert.equal(upload.announcements[0].challengeId, 'challenge-1');
   assert.equal(upload.announcements[0].contentType, 'video/quicktime');
   assert.equal(upload.uploadedFiles[0].blob, file);
   assert.equal(state.pictures.length, 0);
+  assert.deepEqual(challenge.contributions, [teamContribution]);
+});
+
+test('successful challenge media uploads refresh the challenge contributions in the store', async () => {
+  const teamContribution = {_id: 'contribution-1', teamId: 'team', contributions: [{picBucketId: 'picture'}]};
+  const challenge = {_id: 'challenge-1', contributions: []};
+  const state = {pictures: [], online: true, challenges: [challenge], challengeContributions: [teamContribution]};
+  const upload = createUpload({}, 0, state);
+
+  const success = await upload.performUpload('large blob', 'thumbnail blob', new Date(), {
+    gameId: 'game',
+    teamId: 'team',
+    challengeId: challenge._id,
+    challengeEnd: new Date(Date.now() + 60000).toISOString()
+  });
+
+  assert.equal(success, true);
+  assert.deepEqual(challenge.contributions, [teamContribution]);
+  assert.ok(upload.calls.some(call => call.gameId === 'game' && call.filters.challengeId === challenge._id && call.filters.teamId === 'team'));
 });
 
 test('retries only the failed step with the configured delays', async () => {

@@ -4,20 +4,25 @@
  * Created: 12.12.2026
  **/
 
-const express                                                  = require('express');
-const router                                                   = express.Router();
-const challengeContribution                                    = require('../../common/models/challengeContributionModel');
-const challengeModel                                           = require('../../common/models/challengeModel');
-const logger                                                   = require('../../common/lib/logger').getLogger('routes:challengeContribution');
-const accessor                                                 = require('../lib/accessor');
-const _                                                        = require('lodash');
-const {receiveFromBank}                                        = require('../lib/accounting/teamAccount');
-const {TEAM_TRANSACTION_UNDEFINED, TEAM_TRANSACTION_CHALLENGE} = require('../../common/models/accounting/teamAccountTransactionTypes');
+const express                      = require('express');
+const router                       = express.Router();
+const challengeContribution        = require('../../common/models/challengeContributionModel');
+const challengeModel               = require('../../common/models/challengeModel');
+const logger                       = require('../../common/lib/logger').getLogger('routes:challengeContribution');
+const accessor                     = require('../lib/accessor');
+const _                            = require('lodash');
+const {receiveFromBank}            = require('../lib/accounting/teamAccount');
+const {TEAM_TRANSACTION_CHALLENGE} = require('../../common/models/accounting/teamAccountTransactionTypes');
+const ferroSocketHandler           = require('../lib/ferroSocket');
 
-async function handleGetContributions(req, res, gameId, challengeId = null, teamId = null) {
+async function handleGetContributions(req, res, gameId, challengeId = null, teamId = null, allTeams = false) {
   const user = _.get(req.session, 'passport.user', 'nobody');
   try {
-    await accessor.verifyPlayer(user, gameId, teamId);
+    if (allTeams) {
+      await accessor.verifyPlayerOfGame(user, gameId);
+    } else {
+      await accessor.verifyPlayer(user, gameId, teamId);
+    }
     const contributions = await challengeContribution.getContributions(gameId, challengeId, teamId);
     return res.send(contributions);
   }
@@ -28,11 +33,11 @@ async function handleGetContributions(req, res, gameId, challengeId = null, team
 }
 
 router.get('/:gameId', async function (req, res) {
-  await handleGetContributions(req, res, req.params.gameId);
+  await handleGetContributions(req, res, req.params.gameId, null, null, true);
 });
 
 router.get('/:gameId/:challengeId', async function (req, res) {
-  await handleGetContributions(req, res, req.params.gameId, req.params.challengeId);
+  await handleGetContributions(req, res, req.params.gameId, req.params.challengeId, null, true);
 });
 
 router.get('/:gameId/:challengeId/:teamId', async function (req, res) {
@@ -43,10 +48,10 @@ router.post('/:gameId', async function (req, res) {
   if (!req.body?.authToken || req.body.authToken !== req.session?.authToken || !req.session?.passport?.user) {
     return res.status(401).send({message: 'Kein Zugriff möglich, bitte einloggen'});
   }
-  const gameId = req.params.gameId;
+  const gameId      = req.params.gameId;
   const challengeId = req.body.challengeId;
-  const teamId = req.body.teamId;
-  const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
+  const teamId      = req.body.teamId;
+  const text        = typeof req.body.text === 'string' ? req.body.text.trim() : '';
   if (!gameId || !challengeId || !teamId || !text) {
     return res.status(400).send({message: 'Challenge, Team und Text müssen angegeben werden'});
   }
@@ -81,13 +86,14 @@ router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
     if (!rights?.hasAdminRights) {
       return res.status(401).send({message: 'Zugriff nicht möglich'});
     }
-  } catch (err) {
+  }
+  catch (err) {
     logger.error(err);
     return res.status(401).send({message: 'Zugriff nicht möglich'});
   }
 
   const {accomplished, reward} = req.body;
-  const comment = req.body.comment === undefined ? '' : req.body.comment;
+  const comment                = req.body.comment === undefined ? '' : req.body.comment;
   if (typeof accomplished !== 'boolean' || typeof comment !== 'string' ||
     (!accomplished && comment.trim().length < 20) || typeof reward !== 'number' ||
     !Number.isFinite(reward) || reward < 0 || (!accomplished && reward !== 0)) {
@@ -106,7 +112,11 @@ router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
     if (accomplished && reward < max && comment.trim().length < 20) {
       return res.status(400).send({message: 'Bitte eine Begründung mit mindestens 20 Zeichen eingeben'});
     }
-    const contribution = await challengeContribution.addReview(gameId, challengeId, teamId, {accomplished, reward, comment: comment.trim()});
+    const contribution = await challengeContribution.addReview(gameId, challengeId, teamId, {
+      accomplished,
+      reward,
+      comment: comment.trim()
+    });
     if (!contribution) {
       return res.status(404).send({message: 'Beitrag nicht gefunden oder bereits bewertet'});
     }
@@ -114,8 +124,17 @@ router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
       // Pay to account
       await receiveFromBank(teamId, gameId, reward, `Belohnung für erfüllte Challenge "${challenge?.title}"`, TEAM_TRANSACTION_CHALLENGE);
     }
-    return res.send(contribution);
-  } catch (err) {
+    res.send(contribution);
+    const ferroSocket = ferroSocketHandler.get();
+    ferroSocket.emitToAdmins(gameId, 'challenge-review', {challenge, contribution});
+    ferroSocket.emitToTeam(gameId, contribution.teamId, 'challenge-review', {
+      contribution, challenge: {
+        title: challenge.title,
+        _id:   challenge._id
+      }
+    });
+  }
+  catch (err) {
     logger.error(err);
     return res.status(500).send({message: 'Problem beim Speichern der Bewertung'});
   }

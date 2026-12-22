@@ -55,8 +55,10 @@ import {useToast} from 'primevue/usetoast';
 import {useChallengesStore} from '../../../common/store/challengesStore';
 import {CHALLENGE_START, CHALLENGE_HALF_TIME, CHALLENGE_END} from '../../../../common/lib/schedulerEventTypes';
 import {Challenge} from '../../../common/lib/Challenge';
-const toast            = useToast();
-const checkInUpload    = ref(null);
+import {formatPrice} from '../../../common/lib/formatters';
+
+const toast         = useToast();
+const checkInUpload = ref(null);
 provide('checkInUpload', checkInUpload);
 const isInitialLoading = ref(true);
 const elements         = split(window.location.pathname, '/');
@@ -125,6 +127,7 @@ onMounted(() => {
         });
         receptionSocket.socket.on('building-allowed', onBuildingAllowed);
         receptionSocket.socket.on('challenges', onChallenges);
+        receptionSocket.socket.on('challenge-review', onChallengeReview);
         const end = DateTime.now();
         console.log(`Data finally loaded, needed ${end.diff(start).as('seconds')} seconds`)
       })
@@ -154,16 +157,14 @@ function onChallenges(info) {
       life:     5000
     });
     challengesStore.addChallenge(new Challenge(info.challenge));
-  }
-  else if (info.type === CHALLENGE_HALF_TIME) {
+  } else if (info.type === CHALLENGE_HALF_TIME) {
     toast.add({
       severity: 'info',
       summary:  'Challenge Halbzeit',
       detail:   `Die Halbe Zeit für die Challenge "${info.challenge?.title}" ist um, verpasse deinen Beitrag nicht!`,
       life:     5000
     });
-  }
-  else if (info.type === CHALLENGE_END) {
+  } else if (info.type === CHALLENGE_END) {
     toast.add({
       severity: 'info',
       summary:  'Challenge beendet',
@@ -171,6 +172,36 @@ function onChallenges(info) {
       life:     5000
     });
     challengesStore.cleanChallenges();
+  }
+}
+
+function onChallengeReview(info) {
+  try {
+    const contribution = info.contribution;
+    if (!contribution) {
+      console.error('Failed to get contribution', contribution, info);
+      return;
+    }
+    if (contribution.review) {
+      if (contribution.review.accomplished) {
+        toast.add({
+          severity: 'success',
+          summary:  'Challenge erfüllt!',
+          detail:   `Die Challenge "${info.challenge?.title}" wurde erfüllt und mit ${formatPrice(contribution.review.reward)} belohnt.`,
+          life:     8000
+        });
+      } else {
+        toast.add({
+          severity: 'warn',
+          summary:  'Challenge nicht erfüllt',
+          detail:   `Die Challenge "${info.challenge?.title}" wurde von der Spielleitung als "nicht erfüllt" markiert: ${contribution.review.comment}`,
+          life:     12000
+        });
+      }
+    }
+  }
+  catch (ex) {
+    console.error('Error in onChallengeReview', ex);
   }
 }
 

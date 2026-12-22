@@ -10,6 +10,8 @@ const router = {
 };
 const contributions = [];
 const addedContributions = [];
+const contributionQueries = [];
+const verifiedGames = [];
 const challengeContribution = {
   addContribution: async (gameId, challengeId, teamId, options) => {
     const args = [gameId, challengeId, teamId, options];
@@ -22,11 +24,15 @@ const challengeContribution = {
     challenge.contributions.push({_id: `${addedContributions.length}`, text: options.text, picBucketId: options.picBucketId, timestamp: new Date()});
     return challenge;
   },
-  getContributions: async () => contributions
+  getContributions: async (...args) => {
+    contributionQueries.push(args);
+    return contributions;
+  }
 };
 const verifiedPlayers = [];
 const accessor = {
-  verifyPlayer: async (...args) => verifiedPlayers.push(args)
+  verifyPlayer: async (...args) => verifiedPlayers.push(args),
+  verifyPlayerOfGame: async (...args) => verifiedGames.push(args)
 };
 const route = SandboxedModule.require(path.join(__dirname, '../../../main/routes/challengeContribute'), {
   requires: {
@@ -35,6 +41,9 @@ const route = SandboxedModule.require(path.join(__dirname, '../../../main/routes
     '../../common/models/challengeModel': {},
     '../../common/lib/logger': {getLogger: () => ({error: () => {}})},
     '../lib/accessor': accessor,
+    '../lib/accounting/teamAccount': {receiveFromBank: async () => {}},
+    '../../common/models/accounting/teamAccountTransactionTypes': {TEAM_TRANSACTION_CHALLENGE: 40},
+    '../lib/ferroSocket': {get: () => ({emitToAdmins: () => {}, emitToTeam: () => {}})},
     lodash: require('lodash')
   }
 });
@@ -92,4 +101,21 @@ test('challenge contributions can be posted repeatedly and fetched with timestam
     ['player@example.com', gameId, teamId],
     ['player@example.com', gameId, teamId]
   ]);
+});
+
+test('all-team contribution loads use game-wide authorization and do not filter by team', async () => {
+  const gameId = 'game-2';
+  const session = {passport: {user: 'player@example.com'}};
+
+  const allGamesResponse = makeResponse();
+  await handlers.get['/:gameId']({params: {gameId}, session}, allGamesResponse);
+  assert.equal(allGamesResponse.statusCode, 200);
+  assert.deepEqual(verifiedGames[0], ['player@example.com', gameId]);
+  assert.deepEqual(contributionQueries.at(-1), [gameId, null, null]);
+
+  const challengeResponse = makeResponse();
+  await handlers.get['/:gameId/:challengeId']({params: {gameId, challengeId: 'challenge-2'}, session}, challengeResponse);
+  assert.equal(challengeResponse.statusCode, 200);
+  assert.deepEqual(verifiedGames[1], ['player@example.com', gameId]);
+  assert.deepEqual(contributionQueries.at(-1), [gameId, 'challenge-2', null]);
 });

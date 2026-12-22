@@ -119,5 +119,35 @@ module.exports = {
 
     logger.debug(`${gameId} No user access rights granted for ${userId}`, {gameId});
     throw new Error(`${gameId}: No access rights granted`);
+  },
+
+  /**
+   * Verifies whether a player may access data belonging to all teams in a game.
+   * Admins may always access it; players may access it once the game data is public.
+   * @param {string} userId
+   * @param {string} gameId
+   * @returns {Promise<Object>}
+   */
+  verifyPlayerOfGame: async function (userId, gameId) {
+    const gc = await gamecache.getGameData(gameId);
+    if (!gc) {
+      throw new Error('Game not found');
+    }
+
+    if (userHasAdminRights(userId, gc.gameplay)) {
+      return {hasAdminRights: true};
+    }
+
+    if (!_.get(gc, 'gameplay.internal.gameDataPublic', false)) {
+      throw new Error(`${gameId}: Game data is not public`);
+    }
+
+    const isPlayer = Array.from(gc.teams.values()).some(team => team.data.teamLeader.email === userId ||
+      _.some(team.data.members, member => member.login === userId));
+    if (!isPlayer) {
+      throw new Error(`${gameId}: No player access rights granted for ${userId}`);
+    }
+
+    return {hasAdminRights: false};
   }
 };

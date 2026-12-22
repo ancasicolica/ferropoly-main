@@ -147,9 +147,11 @@ import Select from 'primevue/select';
 import Button from 'primevue/button';
 import {useGameplayStore} from '../../../../lib/store/GameplayStore';
 import {useCheckInStore} from '../../store/CheckInStore';
+import {useChallengesStore} from '../../../../common/store/challengesStore';
 import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';
 import {useToast} from 'primevue/usetoast';
 import {getAuthToken} from '../../../../common/adapters/authToken';
+import {loadContributions} from '../../../../lib/adapters/challengeContributions';
 import {announcePicture, uploadPicture, confirmPicture} from '../../lib/picUploader';
 import {savePendingPicture, listPendingPictures, removePendingPicture} from '../../lib/pendingPictures';
 import geograph from '../../lib/geograph';
@@ -159,6 +161,7 @@ import {faCamera, faImage} from '@fortawesome/free-solid-svg-icons';
 
 const gameplayStore  = useGameplayStore();
 const checkInStore   = useCheckInStore();
+const challengesStore = useChallengesStore();
 const picBucketStore = usePicBucketStore();
 const propertyStore  = usePropertyStore();
 const toast          = useToast();
@@ -171,6 +174,22 @@ const canvasRef             = ref(null);
 const selectedProperty      = ref(null);
 const positionUpdateTrigger = ref(0);
 const pendingPictures       = ref([]);
+
+const refreshChallengeContributions = async (picture, gameId, teamId) => {
+  if (!picture.challengeId) {
+    return;
+  }
+  const challenge = challengesStore.challenges.find(item => item._id === picture.challengeId);
+  if (!challenge) {
+    return;
+  }
+  try {
+    challenge.contributions = await loadContributions(gameId, {challengeId: picture.challengeId, teamId});
+  }
+  catch (err) {
+    console.error('Challenge contributions could not be refreshed', err);
+  }
+};
 
 const isChallengeSubmissionOpen = picture => {
   if (!picture.challengeId) {
@@ -497,6 +516,8 @@ const performUpload = async (largeBlob, thumbBlob, lastModifiedDate, picture = {
     uploadSuccess.value        = true;
     uploadedThumbnailUrl.value = data.thumbnail;
     toast.add({severity: 'success', summary: 'Erfolg', detail: 'Datei erfolgreich hochgeladen', life: 5000});
+
+    await refreshChallengeContributions(picture, gameId, teamId);
 
     // Refresh pictures in store
     picBucketStore.fetchPictures({gameId, teamId});

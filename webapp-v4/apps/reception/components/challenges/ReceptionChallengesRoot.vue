@@ -33,10 +33,9 @@
 
 import ChallengesList from '../../../../common/components/challenges/challengesList.vue';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
-import {ChallengeContribution} from '../../../../common/lib/ChallengeContribution';
+import {loadContributions as fetchContributions} from '../../../../lib/adapters/challengeContributions';
 import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';
 import {onMounted, ref} from 'vue';
-import axios from 'axios';
 import ChallengeHandler from './ChallengeHandler.vue';
 import CallActiveWarningBanner from '../CallActiveWarningBanner.vue';
 
@@ -50,8 +49,7 @@ async function loadContributions() {
   loading.value = true;
   loadError.value = '';
   try {
-    const response = await axios.get(`/challengeContribute/${encodeURIComponent(challengesStore.gameId)}`);
-    const contributions = response.data.map(item => new ChallengeContribution(item));
+    const contributions = await fetchContributions(challengesStore.gameId);
     challengesStore.challenges.forEach(challenge => {
       challenge.contributions = contributions.filter(item => item.challengeId === challenge._id);
     });
