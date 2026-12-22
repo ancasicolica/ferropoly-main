@@ -27,16 +27,16 @@ test('Challenge-Liste zählt offene und erfüllte Beiträge für die Auswertung'
 
   const contributions = [
     {reviewRequired: () => true, review: null},
-    {reviewRequired: () => false, review: [{accomplished: true}]},
-    {reviewRequired: () => false, review: [{accomplished: false}]},
-    {reviewRequired: () => false, review: [{accomplished: true}, {accomplished: false}]}
+    {reviewRequired: () => false, review: {accomplished: true}},
+    {reviewRequired: () => false, review: {accomplished: false}},
+    {reviewRequired: () => false, review: {accomplished: true}}
   ];
   const state = createState({contributions});
 
   assert.equal(state.contributionCount.value, 4);
   assert.equal(state.pendingReviewCount.value, 1);
-  assert.equal(state.fulfilledContributionCount.value, 1);
-  assert.equal(state.contributionSummary.value, '4 Beiträge, 1 erfüllt');
+  assert.equal(state.fulfilledContributionCount.value, 2);
+  assert.equal(state.contributionSummary.value, '4 Beiträge, 2 erfüllt');
 });
 
 test('Challenge-Auswertung zeigt "Keine Beiträge" ab dem Challenge-Start, aber nicht davor', () => {
@@ -75,7 +75,7 @@ test('Challenge-Auswertung verwendet bei einem Beitrag den Singular', () => {
     () => ({isChallengeUnsaved: () => false})
   );
   const state = component.setup({
-    challenge: {contributions: [{reviewRequired: () => false, review: [{accomplished: true}]}]},
+    challenge: {contributions: [{reviewRequired: () => false, review: {accomplished: true}}]},
     evaluationMode: true
   }, {expose() {}, emit() {}});
 

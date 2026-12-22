@@ -75,7 +75,7 @@ const challengeContributionSchema = new Schema({
       default: []
     },
     review:        {
-      type:    [reviewSchema],
+      type:    reviewSchema,
       default: null
     },
   },
@@ -134,12 +134,19 @@ async function getContributions(gameId, challengeId = null, teamId = null) {
   return await ChallengeContribution.find(filter);
 }
 
+/**
+ * Add a Review
+ * @param gameId
+ * @param challengeId
+ * @param teamId
+ * @param review
+ */
 async function addReview(gameId, challengeId, teamId, review) {
   const entry = {_id: new mongoose.Types.ObjectId(), timestamp: new Date(), ...review};
   return await ChallengeContribution.findOneAndUpdate(
-    {gameId, challengeId, teamId, 'contributions.0': {$exists: true}, 'review.0': {$exists: false}},
-    [{$set: {review: {$concatArrays: [{$ifNull: ['$review', []]}, [{$literal: entry}]]}, updatedAt: new Date()}}],
-    {returnDocument: 'after', updatePipeline: true}
+    {gameId, challengeId, teamId, 'contributions.0': {$exists: true}, review: null},
+    {$set: {review: entry, updatedAt: new Date()}},
+    {returnDocument: 'after'}
   ).exec();
 }
 

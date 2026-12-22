@@ -39,7 +39,7 @@ test('Anruf zeigt nur Teambeiträge und speichert Bewertungen', async () => {
     ChallengeContribution: Contribution, getAuthToken: async () => 'token',
     axios: {
       get: async () => ({data: [{_id: 'one', teamId: 'team', challengeId: 'a'}, {_id: 'two', teamId: 'other', challengeId: 'b'}]}),
-      post: async (url, body) => { if (fail) throw new Error('offline'); posted = {url, body}; return {data: {review: [{accomplished: true}]}}; }
+      post: async (url, body) => { if (fail) throw new Error('offline'); posted = {url, body}; return {data: {review: {accomplished: true}}}; }
     }
   });
   await state.loadContributions();
@@ -57,8 +57,8 @@ test('Anruf zeigt nur Teambeiträge und speichert Bewertungen', async () => {
   await state.saveReview({accomplished: true, reward: 1000});
   assert.equal(posted.url, '/challengeContribute/game/a/team/review');
   assert.equal(posted.body.authToken, 'token');
-  assert.equal(stored.review[0].accomplished, true);
-  assert.equal(selectedContribution.review[0].accomplished, true);
+  assert.equal(stored.review.accomplished, true);
+  assert.equal(selectedContribution.review.accomplished, true);
   assert.equal(state.selectedId.value, null);
   team.uuid = 'other';
   assert.equal(state.teamContributions.value[0].contribution._id, 'two');
@@ -189,7 +189,7 @@ test('Bewertete Beiträge können nicht erneut bewertet werden', () => {
     usePicBucketStore: () => ({pictures: []}), ref, computed, Slider: {}, Textarea: {}, PicturePreview: {}
   }, props, (...args) => events.push(args));
   assert.equal(state.hasReview.value, false);
-  props.contribution.review = [{accomplished: false}];
+  props.contribution.review = {accomplished: false};
   assert.equal(state.hasReview.value, true);
   state.accomplished.value = true;
   state.save();
@@ -206,7 +206,7 @@ test('Bewertung wird gespeichert und bei Fehler bleibt der Editor geöffnet', as
       assert.equal(url, '/challengeContribute/game/challenge/team/review');
       assert.equal(body.authToken, 'token');
       if (fail) throw new Error('offline');
-      return {data: {...contribution, review: [{accomplished: true}]}};
+      return {data: {...contribution, review: {accomplished: true}}};
     }}
   });
   state.selectedId.value = 'one';
@@ -218,7 +218,7 @@ test('Bewertung wird gespeichert und bei Fehler bleibt der Editor geöffnet', as
   fail = false;
   await state.saveReview({accomplished: true, reward: 1000, comment: ''});
   assert.equal(state.selectedId.value, null);
-  assert.equal(contribution.review[0].accomplished, true);
+  assert.equal(contribution.review.accomplished, true);
 });
 
 test('Challenge-Seite begrenzt die Höhe und vermeidet verschachtelte Scrollbereiche', () => {

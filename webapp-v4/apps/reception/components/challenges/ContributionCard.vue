@@ -1,8 +1,8 @@
 <template>
   <button type="button" class="contribution-card" :class="{
     pending: contribution.reviewRequired(),
-    approved: contribution.review?.at(-1)?.accomplished === true,
-    rejected: contribution.review?.at(-1)?.accomplished === false
+    approved: contribution.review?.accomplished === true,
+    rejected: contribution.review?.accomplished === false
   }">
     <strong>{{ teamName }}</strong>
     <span v-if="contribution.reviewRequired()" class="review-status">

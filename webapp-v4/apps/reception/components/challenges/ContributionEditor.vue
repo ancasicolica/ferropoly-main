@@ -20,12 +20,12 @@
         <p v-else>Medium ist noch nicht verfügbar.</p>
       </template>
     </div>
-    <section v-if="contribution.review?.length">
+    <section v-if="contribution.review">
       <h3>Beurteilung</h3>
-      <div v-for="(review, index) in contribution.review" :key="review._id ?? index" class="detail-entry">
-        <p>Beurteilt am: {{ formatDate(review.timestamp) }}</p>
-        <p>{{ review.accomplished ? 'Erfüllt' : 'Nicht erfüllt' }} – {{ formatAmount(review.reward) }}</p>
-        <p v-if="review.comment" class="text">{{ review.comment }}</p>
+      <div class="detail-entry">
+        <p>Beurteilt am: {{ formatDate(contribution.review.timestamp) }}</p>
+        <p>{{ contribution.review.accomplished ? 'Erfüllt' : 'Nicht erfüllt' }} – {{ formatAmount(contribution.review.reward) }}</p>
+        <p v-if="contribution.review.comment" class="text">{{ contribution.review.comment }}</p>
       </div>
     </section>
     <section v-if="!hasReview" class="review-form">
@@ -89,10 +89,10 @@ const formatDate = value => {
   return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat('de-CH', {dateStyle: 'short', timeStyle: 'short'}).format(date) : '–';
 };
 const formatAmount = value => value == null ? '–' : `${new Intl.NumberFormat('de-CH').format(value)} Fr.`;
-const hasReview = computed(() => !!props.contribution.review?.length);
-const lastReview = props.contribution.review?.at(-1);
-const accomplished = ref(lastReview?.accomplished ?? null);
-const comment = ref(lastReview?.comment ?? '');
+const hasReview = computed(() => !!props.contribution.review);
+const existingReview = props.contribution.review;
+const accomplished = ref(existingReview?.accomplished ?? null);
+const comment = ref(existingReview?.comment ?? '');
 const rewardMin = props.challenge.reward?.min ?? 0;
 const rewardMax = props.challenge.reward?.max ?? rewardMin;
 const reward = ref(rewardMax);
