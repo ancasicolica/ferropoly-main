@@ -17,6 +17,7 @@
           <challenges-list
               v-if="challengesStore.challenges.length"
               show-active-filter
+              evaluation-mode
           />
           <p v-else>Lege eine erste Challenge an, damit diese hier angezeigt wird</p>
         </div>

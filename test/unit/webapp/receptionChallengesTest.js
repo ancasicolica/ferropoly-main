@@ -71,7 +71,7 @@ test('Empfang lädt und aktualisiert Beiträge aller Challenges und meldet Fehle
   let picturesLoaded = 0;
   class Contribution { constructor(item) { Object.assign(this, item); } }
   const state = component('ReceptionChallengesRoot.vue', {
-    ChallengesList: {}, ChallengeHandler: {}, useChallengesStore: () => store,
+    ChallengesList: {}, ChallengeHandler: {}, CallActiveWarningBanner: {}, useChallengesStore: () => store,
     ChallengeContribution: Contribution, usePicBucketStore: () => ({fetchPictures: async () => { picturesLoaded++; }}),
     onMounted() {}, ref, axios: {get: async url => {
       assert.equal(url, '/challengeContribute/game%2F1');
