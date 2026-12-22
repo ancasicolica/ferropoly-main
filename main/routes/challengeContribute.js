@@ -110,8 +110,10 @@ router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
     if (!contribution) {
       return res.status(404).send({message: 'Beitrag nicht gefunden oder bereits bewertet'});
     }
-    // Pay to account
-    await receiveFromBank(teamId, gameId, reward, `Belohnung für erfüllte Challenge "${challenge?.title}"`, TEAM_TRANSACTION_CHALLENGE);
+    if (reward > 0) {
+      // Pay to account
+      await receiveFromBank(teamId, gameId, reward, `Belohnung für erfüllte Challenge "${challenge?.title}"`, TEAM_TRANSACTION_CHALLENGE);
+    }
     return res.send(contribution);
   } catch (err) {
     logger.error(err);
