@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const {test} = require('node:test');
+
+const filename = path.join(__dirname, '../../../webapp-v4/common/lib/ChallengeContribution.js');
+const source = readFileSync(filename, 'utf8');
+const code = source.replace(/^import .*;?$/gm, '').replace('export {ChallengeContribution};', '');
+const ChallengeContribution = new Function('lodash', `${code}\nreturn ChallengeContribution;`)(require('lodash'));
+
+test('ChallengeContribution maps a single review object', () => {
+  const review = {accomplished: true, reward: 1000};
+  const contribution = new ChallengeContribution({contributions: [{text: 'Text'}], review});
+
+  assert.deepEqual(contribution.review, review);
+  assert.notEqual(contribution.review, review);
+  assert.equal(contribution.reviewRequired(), false);
+});
