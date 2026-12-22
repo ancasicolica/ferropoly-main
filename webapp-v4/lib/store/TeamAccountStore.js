@@ -9,6 +9,7 @@ import axios from 'axios';
 import {useTeamsStore} from './TeamsStore';
 import {DateTime} from 'luxon';
 import {
+  TEAM_TRANSACTION_CHALLENGE,
   TEAM_TRANSACTION_CHANCELLERY,
   TEAM_TRANSACTION_GAMBLING, TEAM_TRANSACTION_HOURLY_FEE, TEAM_TRANSACTION_INTEREST,
   TEAM_TRANSACTION_PENALTY_RATE,
@@ -77,6 +78,7 @@ export const useTeamAccountStore = defineStore('TeamAccount', {
         various:          0,
         gambling:         0,
         chancellery:      0,
+        challenges:       0,
         penalty:          0,
         propertyPurchase: 0,
         housePurchase:    0,
@@ -98,6 +100,9 @@ export const useTeamAccountStore = defineStore('TeamAccount', {
             break;
           case TEAM_TRANSACTION_CHANCELLERY:
             retVal.chancellery += r.transaction.amount;
+            break;
+          case TEAM_TRANSACTION_CHALLENGE:
+            retVal.challenges += r.transaction.amount;
             break;
           case TEAM_TRANSACTION_PENALTY_RATE:
             retVal.penalty += r.transaction.amount;
@@ -121,7 +126,7 @@ export const useTeamAccountStore = defineStore('TeamAccount', {
         }
       }
 
-      let check = retVal.various + retVal.gambling + retVal.chancellery + retVal.penalty + retVal.propertyPurchase + retVal.housePurchase + retVal.rent + retVal.hourlyFee + retVal.interest;
+      let check = retVal.various + retVal.gambling + retVal.chancellery + retVal.challenges + retVal.penalty + retVal.propertyPurchase + retVal.housePurchase + retVal.rent + retVal.hourlyFee + retVal.interest;
       // console.log('Check account', check, retVal);
       return retVal;
     },
@@ -166,6 +171,7 @@ export const useTeamAccountStore = defineStore('TeamAccount', {
           various:          0,
           gambling:         0,
           chancellery:      0,
+          challenges:       0,
           penalty:          0,
           propertyPurchase: 0,
           housePurchase:    0,
@@ -193,6 +199,9 @@ export const useTeamAccountStore = defineStore('TeamAccount', {
                 break;
               case TEAM_TRANSACTION_CHANCELLERY:
                 periodSummary.chancellery += amount;
+                break;
+              case TEAM_TRANSACTION_CHALLENGE:
+                periodSummary.challenges += amount;
                 break;
               case TEAM_TRANSACTION_PENALTY_RATE:
                 periodSummary.penalty += amount;

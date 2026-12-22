@@ -13,6 +13,7 @@ export const useStatisticStore = defineStore('Statistic', {
       various:          true,
       gambling:         true,
       chancellery:      true,
+      challenges:       true,
       penalty:          true,
       propertyPurchase: true,
       housePurchase:    true,

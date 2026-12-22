@@ -4,13 +4,15 @@
  * Created: 12.12.2026
  **/
 
-const express               = require('express');
-const router                = express.Router();
-const challengeContribution = require('../../common/models/challengeContributionModel');
-const challengeModel        = require('../../common/models/challengeModel');
-const logger                = require('../../common/lib/logger').getLogger('routes:challengeContribution');
-const accessor              = require('../lib/accessor');
-const _                     = require('lodash');
+const express                                                  = require('express');
+const router                                                   = express.Router();
+const challengeContribution                                    = require('../../common/models/challengeContributionModel');
+const challengeModel                                           = require('../../common/models/challengeModel');
+const logger                                                   = require('../../common/lib/logger').getLogger('routes:challengeContribution');
+const accessor                                                 = require('../lib/accessor');
+const _                                                        = require('lodash');
+const {receiveFromBank}                                        = require('../lib/accounting/teamAccount');
+const {TEAM_TRANSACTION_UNDEFINED, TEAM_TRANSACTION_CHALLENGE} = require('../../common/models/accounting/teamAccountTransactionTypes');
 
 async function handleGetContributions(req, res, gameId, challengeId = null, teamId = null) {
   const user = _.get(req.session, 'passport.user', 'nobody');
@@ -66,6 +68,9 @@ router.post('/:gameId', async function (req, res) {
   }
 });
 
+/**
+ * Adding a review
+ */
 router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
   if (!req.body?.authToken || req.body.authToken !== req.session?.authToken || !req.session?.passport?.user) {
     return res.status(401).send({message: 'Kein Zugriff möglich, bitte einloggen'});
@@ -105,6 +110,8 @@ router.post('/:gameId/:challengeId/:teamId/review', async function (req, res) {
     if (!contribution) {
       return res.status(404).send({message: 'Beitrag nicht gefunden oder bereits bewertet'});
     }
+    // Pay to account
+    await receiveFromBank(teamId, gameId, reward, `Belohnung für erfüllte Challenge "${challenge?.title}"`, TEAM_TRANSACTION_CHALLENGE);
     return res.send(contribution);
   } catch (err) {
     logger.error(err);

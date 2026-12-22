@@ -73,4 +73,8 @@ export const TEAM_TRANSACTION_HOURLY_FEE = 35;
  */
 export const TEAM_TRANSACTION_INTEREST = 38;
 
-
+/**
+ * Earned in challenges
+ * @type {number}
+ */
+export const TEAM_TRANSACTION_CHALLENGE = 40;

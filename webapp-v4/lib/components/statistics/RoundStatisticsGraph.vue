@@ -56,6 +56,7 @@ const calculateIncome = function (record) {
   statisticStore.filter.various ? income += record.various : {};
   statisticStore.filter.gambling ? income += record.gambling : {};
   statisticStore.filter.chancellery ? income += record.chancellery : {};
+  statisticStore.filter.challenges ? income += record.challenges : {};
   statisticStore.filter.penalty ? income += record.penalty : {};
   statisticStore.filter.propertyPurchase ? income += record.propertyPurchase : {};
   statisticStore.filter.housePurchase ? income += record.housePurchase : {};

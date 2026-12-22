@@ -35,6 +35,14 @@
       </div>
       <div class="mb-2">
         <Checkbox
+            v-model="statisticStore.filter.challenges"
+            input-id="challenges"
+            binary
+        />
+        <label for="challenges"> Challenges </label>
+      </div>
+      <div class="mb-2">
+        <Checkbox
             v-model="statisticStore.filter.gambling"
             input-id="gambling"
             binary

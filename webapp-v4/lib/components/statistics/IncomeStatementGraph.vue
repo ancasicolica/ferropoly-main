@@ -55,6 +55,7 @@ const chartOptions = computed(() => {
     {name: 'Stündlicher Ortszins', type: 'bar', stack: 'income', data: [], itemStyle: {color: '#717fd5'}},
     {name: 'Chance/Kanzlei', type: 'bar', stack: 'income', data: [], itemStyle: {color: '#f10d00'}},
     {name: 'Gambling', type: 'bar', stack: 'income', data: [], itemStyle: {color: '#fff200'}},
+    {name: 'Challenges', type: 'bar', stack: 'income', data: [], itemStyle: {color: '#f66800'}},
     {name: 'Kauf Orte', type: 'bar', stack: 'income', data: [], itemStyle: {color: 'rgba(145,60,234,0.99)'}},
     {name: 'Kauf Häuser', type: 'bar', stack: 'income', data: [], itemStyle: {color: '#4b039b'}},
     {name: 'Miete', type: 'bar', stack: 'income', data: [], itemStyle: {color: '#574c06'}},
@@ -69,11 +70,12 @@ const chartOptions = computed(() => {
     series[1].data.push(info.interest);
     series[2].data.push(info.chancellery);
     series[3].data.push(info.gambling);
-    series[4].data.push(info.propertyPurchase);
-    series[5].data.push(info.housePurchase);
-    series[6].data.push(info.rent);
-    series[7].data.push(info.penalty);
-    series[8].data.push(info.various);
+    series[4].data.push(info.challenges);
+    series[5].data.push(info.propertyPurchase);
+    series[6].data.push(info.housePurchase);
+    series[7].data.push(info.rent);
+    series[8].data.push(info.penalty);
+    series[9].data.push(info.various);
   }
 
   return {
