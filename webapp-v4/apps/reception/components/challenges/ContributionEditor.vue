@@ -1,6 +1,9 @@
 <template>
   <section class="contribution-editor">
     <h2>Beitrag von {{ teamName }}</h2>
+    <Message v-if="contribution.previouslyRejected" severity="info">
+      Dieser Beitrag wurde vorgängig abgelehnt, bitte neu beurteilen
+    </Message>
     <p v-if="contribution.reviewRequired()" class="review-status">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Beurteilung erforderlich
     </p>
@@ -72,6 +75,7 @@
 <script setup>
 import {computed, ref} from 'vue';
 import Button from 'primevue/button';
+import Message from 'primevue/message';
 import Slider from 'primevue/slider';
 import Textarea from 'primevue/textarea';
 import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';

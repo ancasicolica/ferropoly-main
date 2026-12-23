@@ -234,6 +234,15 @@ test('Abgelehnte Beiträge können erneut, bestätigte nicht erneut bewertet wer
   assert.equal(events.length, 1);
 });
 
+test('Editor weist auf eine vorgängige Ablehnung hin', () => {
+  const source = readFileSync(path.join(__dirname, '../../../webapp-v4/apps/reception/components/challenges/ContributionEditor.vue'), 'utf8');
+  assert.match(source, /<Message v-if="contribution\.previouslyRejected" severity="info">/);
+  assert.match(source, /Dieser Beitrag wurde vorgängig abgelehnt, bitte neu beurteilen/);
+  component('ContributionEditor.vue', {
+    usePicBucketStore: () => ({pictures: []}), ref, computed, Slider: {}, Textarea: {}, PicturePreview: {}, Message: {}
+  }, {teamName: 'Team', challenge: {}, contribution: {previouslyRejected: true, contributions: []}});
+});
+
 test('Bewertung wird gespeichert und bei Fehler bleibt der Editor geöffnet', async () => {
   const contribution = {_id: 'one', challengeId: 'challenge', teamId: 'team', review: null};
   let fail = true;

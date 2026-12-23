@@ -24,3 +24,11 @@ test('ChallengeContribution requires a review again after a rejection is cleared
   assert.equal(rejectedContribution.reviewRequired(), false);
   assert.equal(pendingContribution.reviewRequired(), true);
 });
+
+test('ChallengeContribution preserves whether a previous review was rejected', () => {
+  const previouslyRejected = new ChallengeContribution({previouslyRejected: true});
+  const notPreviouslyRejected = new ChallengeContribution();
+
+  assert.equal(previouslyRejected.previouslyRejected, true);
+  assert.equal(notPreviouslyRejected.previouslyRejected, false);
+});

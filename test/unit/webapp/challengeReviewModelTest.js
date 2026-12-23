@@ -15,6 +15,7 @@ test('review update atomically assigns one review to an existing contribution', 
     assert.equal(call[1].$set.review.accomplished, true);
     assert.equal(call[1].$set.review.reward, 1000);
     assert.equal(call[1].$set.review.comment, '$text');
+    assert.equal(call[1].$set.previouslyRejected, false);
     assert.ok(call[1].$set.review.timestamp instanceof Date);
     assert.ok(call[1].$set.review._id instanceof mongoose.Types.ObjectId);
   } finally {
@@ -26,10 +27,14 @@ test('adding a contribution resets a rejected review but preserves an accepted r
   const ChallengeContribution = mongoose.model('ChallengeContribution');
   const originalFindOne = ChallengeContribution.findOne;
   try {
-    for (const [accomplished, expectedReview] of [[false, null], [true, {accomplished: true}]]) {
+    for (const [accomplished, expectedReview, previouslyRejected] of [
+      [false, null, true],
+      [true, {accomplished: true}, false]
+    ]) {
       const contribution = {
         contributions: [],
         review: {accomplished},
+        previouslyRejected: false,
         async save() { return this; }
       };
       ChallengeContribution.findOne = async () => contribution;
@@ -39,6 +44,7 @@ test('adding a contribution resets a rejected review but preserves an accepted r
       assert.equal(saved, contribution);
       assert.deepEqual(contribution.contributions, [{text: 'Zusätzlicher Beweis'}]);
       assert.deepEqual(contribution.review, expectedReview);
+      assert.equal(contribution.previouslyRejected, previouslyRejected);
     }
   } finally {
     ChallengeContribution.findOne = originalFindOne;
