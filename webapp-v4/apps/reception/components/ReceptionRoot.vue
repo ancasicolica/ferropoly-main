@@ -92,6 +92,7 @@ import {useTravelLogStore} from '../../../lib/store/TravelLogStore';
 import {useSocketStore} from '../../../lib/store/SocketStore';
 import FerroJumbotron from '../../../lib/components/FerroJumbotron.vue';
 import {useChallengesStore} from '../../../common/store/challengesStore';
+import {useChallengeContributions} from './challenges/useChallengeContributions';
 
 const receptionStore   = useReceptionStore();
 const receptionSocket  = getReceptionSocket();
@@ -106,6 +107,18 @@ const cronJobStore     = useCronJobStore();
 const travelLogStore   = useTravelLogStore();
 const socketStore      = useSocketStore();
 const challengesStore   = useChallengesStore();
+const {loadContributions} = useChallengeContributions(
+  () => gameId,
+  picBucketStore,
+  {
+    clearOnLoad: false,
+    onLoaded: contributions => {
+      challengesStore.challenges.forEach(challenge => {
+        challenge.contributions = contributions.filter(item => item.challengeId === challenge._id);
+      });
+    },
+  }
+);
 
 const elements = split(window.location.pathname, '/');
 let gameId     = last(elements);
@@ -145,6 +158,7 @@ onMounted(() => {
           user:      get(staticData, 'user', 'none'),
           gameId:    gameId
         });
+        receptionSocket.socket.on('challenge-contribution', onChallengeContribution);
         const end = DateTime.now();
         console.log(`Data finally loaded, needed ${end.diff(start).as('seconds')} seconds`)
       })
@@ -166,6 +180,9 @@ onMounted(() => {
   }
 })
 
+function onChallengeContribution() {
+  loadContributions();
+}
 </script>
 
 <style scoped lang="scss">

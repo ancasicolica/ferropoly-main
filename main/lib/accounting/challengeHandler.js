@@ -19,9 +19,8 @@ const init = function (scheduler) {
         ferroSocket.emitToGame(event.gameId, 'challenges', {type: CHALLENGE_START, challenge});
         await gameLog.addEntry({
           gameId:    event.gameId,
-          title:     'Challenge gestartet',
-          saveTitle: 'Challenge gestartet',
-          message:   `Die Challenge "${challenge.title}" ist aktiv.`,
+          title:     `Die Challenge "${challenge.title}" ist aktiv.`,
+          saveTitle: `Die Challenge "${challenge.title}" ist aktiv.`,
           category:  gameLog.CAT_GENERAL
         });
         ferroSocket.emitGameLogMessageToGame(event.gameId, {title: `Die Challenge "${challenge?.title}" ist aktiv!`});

@@ -33,34 +33,27 @@
 
 import ChallengesList from '../../../../common/components/challenges/challengesList.vue';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
-import {loadContributions as fetchContributions} from '../../../../lib/adapters/challengeContributions';
 import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';
-import {onMounted, ref} from 'vue';
+import {onMounted} from 'vue';
 import ChallengeHandler from './ChallengeHandler.vue';
 import CallActiveWarningBanner from '../CallActiveWarningBanner.vue';
+import {useChallengeContributions} from './useChallengeContributions';
 
 const challengesStore = useChallengesStore();
 const picBucketStore = usePicBucketStore();
-const loading = ref(false);
-const loadError = ref('');
-
-async function loadContributions() {
-  if (loading.value || !challengesStore.gameId) return;
-  loading.value = true;
-  loadError.value = '';
-  try {
-    const contributions = await fetchContributions(challengesStore.gameId);
-    challengesStore.challenges.forEach(challenge => {
-      challenge.contributions = contributions.filter(item => item.challengeId === challenge._id);
-    });
-    await picBucketStore.fetchPictures({gameId: challengesStore.gameId});
-  } catch (err) {
-    console.error(err);
-    loadError.value = 'Die Beiträge konnten nicht geladen werden.';
-  } finally {
-    loading.value = false;
+const {loading, loadError, loadContributions} = useChallengeContributions(
+  () => challengesStore.gameId,
+  picBucketStore,
+  {
+    clearOnLoad: false,
+    skipWhileLoading: true,
+    onLoaded: contributions => {
+      challengesStore.challenges.forEach(challenge => {
+        challenge.contributions = contributions.filter(item => item.challengeId === challenge._id);
+      });
+    },
   }
-}
+);
 
 onMounted(loadContributions);
 

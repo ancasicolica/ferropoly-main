@@ -147,6 +147,9 @@ class FerropolySocket extends EventEmitter {
       'challenge-review':      msg => {
         this.emit('challenge-review', msg);
       },
+      'challenge-contribution':      msg => {
+        this.emit('challenge-contribution', msg);
+      },
       'player-position':       msg => {
         console.log('PLAYER position', msg);
         useTravelLogStore().addLogEntries([msg]);

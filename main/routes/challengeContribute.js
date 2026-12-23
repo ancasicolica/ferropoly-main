@@ -46,6 +46,9 @@ router.get('/:gameId/:challengeId/:teamId', async function (req, res) {
   await handleGetContributions(req, res, req.params.gameId, req.params.challengeId, req.params.teamId);
 });
 
+/**
+ * Adds a text contribution to a challenge
+ */
 router.post('/:gameId', async function (req, res) {
   if (!req.body?.authToken || req.body.authToken !== req.session?.authToken || !req.session?.passport?.user) {
     return res.status(401).send({message: 'Kein Zugriff möglich, bitte einloggen'});
@@ -67,7 +70,9 @@ router.post('/:gameId', async function (req, res) {
   }
   try {
     const contribution = await challengeContribution.addContribution(gameId, challengeId, teamId, {text});
-    return res.send(contribution);
+    res.send(contribution);
+    const ferroSocket = ferroSocketHandler.get();
+    return ferroSocket.emitToAdmins(gameId, 'challenge-contribution', {challengeId, teamId});
   }
   catch (err) {
     logger.error(err);

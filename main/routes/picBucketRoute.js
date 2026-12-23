@@ -12,6 +12,7 @@ const picBucket             = require('../lib/picBucket')(require('../settings')
 const logger                = require('../../common/lib/logger').getLogger('picBucketRoute');
 const challengeContribution = require('../../common/models/challengeContributionModel');
 const challengeModel        = require('../../common/models/challengeModel');
+const ferroSocketHandler = require('../lib/ferroSocket');
 
 /**
  * Route announcing a picture: intendion to upload, but pic is not uploaded yet
@@ -67,6 +68,8 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
       });
       if (challengeId) {
         await challengeContribution.addContribution(gameId, challengeId, teamId, {picBucketId: info.id});
+        const ferroSocket = ferroSocketHandler.get();
+        ferroSocket.emitToAdmins(gameId, 'challenge-contribution', {challengeId, teamId});
       }
       return res.send(info);
     }
