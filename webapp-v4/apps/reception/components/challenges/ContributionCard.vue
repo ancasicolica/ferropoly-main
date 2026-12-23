@@ -9,7 +9,7 @@
       <span v-for="(entry, index) in contribution.contributions" :key="entry._id ?? index" class="entry">
         <time v-if="entry.timestamp" class="entry-time">{{ formatEntryTime(entry.timestamp) }}</time>
         <span class="entry-content">
-          <span v-if="entry.text" class="text">{{ entry.text }}</span>
+          <span v-if="entry.text" class="text">{{ truncateText(entry.text) }}</span>
           <span v-if="entry.picBucketId"><i class="pi pi-image" aria-hidden="true"></i> Medium hochgeladen</span>
         </span>
       </span>
@@ -41,6 +41,17 @@ function formatEntryTime(timestamp) {
   return date && !Number.isNaN(date.getTime())
     ? new Intl.DateTimeFormat('de-CH', {hour: '2-digit', minute: '2-digit'}).format(date)
     : '';
+}
+
+/** Truncates long contribution text at the next word boundary after 40 characters. */
+function truncateText(text) {
+  if (text.length <= 40) {
+    return text;
+  }
+
+  const nextSpace = text.indexOf(' ', 40);
+  const endIndex  = nextSpace === -1 ? 40 : nextSpace;
+  return `${text.slice(0, endIndex).trimEnd()}...`;
 }
 </script>
 
