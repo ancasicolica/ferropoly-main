@@ -15,13 +15,22 @@
     <section aria-labelledby="completed-challenges-title">
       <div class="completed-challenges-header">
         <h2 id="completed-challenges-title">Abgeschlossene Challenges</h2>
-        <button type="button" aria-controls="completed-challenges-list" :aria-expanded="showCompletedChallenges"
-                @click="showCompletedChallenges = !showCompletedChallenges">
-          {{ showCompletedChallenges ? 'ausblenden' : 'einblenden' }}
-        </button>
+        <div class="mt-2 mb-2">
+          <Button
+              variant="outlined"
+              type="button"
+              severity="info"
+              fluid aria-controls="completed-challenges-list"
+              :aria-expanded="showCompletedChallenges"
+              @click="showCompletedChallenges = !showCompletedChallenges"
+          >
+            {{ showCompletedChallenges ? 'ausblenden' : 'einblenden' }}
+          </Button>
+        </div>
       </div>
       <div v-if="showCompletedChallenges" id="completed-challenges-list">
-        <div v-if="completedChallenges.length === 0">Keine abgeschlossenen Challenges mit einem Beitrag deiner Gruppe.</div>
+        <div v-if="completedChallenges.length === 0">Keine abgeschlossenen Challenges mit einem Beitrag deiner Gruppe.
+        </div>
         <check-in-challenge v-for="challenge in completedChallenges" :challenge="challenge" :key="challenge._id" />
       </div>
     </section>
@@ -31,17 +40,18 @@
 <script setup>
 
 import axios from 'axios';
+import Button from 'primevue/button';
 import {computed, onMounted, ref} from 'vue';
 import {useCheckInStore} from '../../store/CheckInStore';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
 import {loadContributions} from '../../../../lib/adapters/challengeContributions';
 import CheckInChallenge from './CheckInChallenge.vue';
 
-const challengesStore = useChallengesStore();
-const checkInStore = useCheckInStore();
-const activeChallenges = computed(() => challengesStore.challenges);
-const completedChallenges = ref([]);
-const showCompletedChallenges = ref(true);
+const challengesStore         = useChallengesStore();
+const checkInStore            = useCheckInStore();
+const activeChallenges        = computed(() => challengesStore.challenges);
+const completedChallenges     = ref([]);
+const showCompletedChallenges = ref(false);
 
 async function loadCompletedChallenges() {
   const gameId = challengesStore.gameId;
@@ -51,9 +61,9 @@ async function loadCompletedChallenges() {
   }
 
   try {
-    const response = await axios.get(`/challenges/all/${encodeURIComponent(gameId)}`);
-    const now = Date.now();
-    const endedChallenges = response.data.filter(challenge => {
+    const response                    = await axios.get(`/challenges/all/${encodeURIComponent(gameId)}`);
+    const now                         = Date.now();
+    const endedChallenges             = response.data.filter(challenge => {
       const end = new Date(challenge.schedule?.end).getTime();
       return Number.isFinite(end) && end < now;
     });
@@ -61,9 +71,10 @@ async function loadCompletedChallenges() {
       const contributions = await loadContributions(gameId, {challengeId: challenge._id, teamId});
       return {...challenge, contributions, teamContributionsLoaded: true};
     }));
-    completedChallenges.value = challengesWithContributions.filter(challenge =>
-      challenge.contributions.some(contribution => contribution.contributions?.length > 0));
-  } catch (error) {
+    completedChallenges.value         = challengesWithContributions.filter(challenge =>
+        challenge.contributions.some(contribution => contribution.contributions?.length > 0));
+  }
+  catch (error) {
     console.error('Abgeschlossene Challenges konnten nicht geladen werden', error);
   }
 }

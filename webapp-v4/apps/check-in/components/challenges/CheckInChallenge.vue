@@ -37,10 +37,13 @@
       Die Challenge ist beendet, es können keine Beiträge mehr eingereicht werden.
     </Message>
     <Message v-if="isChallengeAccomplished" severity="success">
-      Die Challenge wurde erfüllt. Belohnung: {{ formatPrice(accomplishedReward) }} CHF
+      Die Challenge wurde erfüllt. Belohnung: {{ formatPrice(accomplishedReward) }}
+      <div v-if="reviewComment">
+      Mitteilung der Spielleitung: {{ reviewComment }}
+      </div>
     </Message>
     <Message v-if="isChallengeRejected" severity="warn">
-      Euer Beitrag wurde abgelehnt, bitte prüft, ob zusätzliche Infos hochgeladen werden müssen.
+      Euer Beitrag wurde abgelehnt, Mitteilung der Spielleitung: {{ reviewComment }}
     </Message>
     <Message v-if="hasContributionPendingReview" severity="info">
       Dein Beitrag zur Challenge ist der Zentrale übermittelt und in Prüfung.
@@ -88,6 +91,8 @@ const isChallengeAccomplished = computed(() => (props.challenge.contributions ||
   .some(challengeContribution => challengeContribution.review?.accomplished === true));
 const accomplishedReward = computed(() => (props.challenge.contributions || [])
   .find(challengeContribution => challengeContribution.review?.accomplished === true)?.review?.reward);
+const reviewComment = computed(() => (props.challenge.contributions || [])
+  .find(challengeContribution => challengeContribution.review?.comment.length > 0)?.review?.comment);
 const isChallengeRejected = computed(() => (props.challenge.contributions || [])
   .some(challengeContribution => challengeContribution.review?.accomplished === false));
 const hasContributionPendingReview = computed(() => (props.challenge.contributions || [])
