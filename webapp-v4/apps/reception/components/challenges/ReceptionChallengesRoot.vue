@@ -10,9 +10,17 @@
     <div class="ferropoly-container">
       <div class="challenges-layout">
         <div class="challenges-list">
-          <button type="button" class="refresh-button" :disabled="loading" @click="loadContributions">
+          <Button
+              variant="text"
+              raised
+              severity="secondary"
+              class="refresh-button"
+              :disabled="loading"
+              @click="loadContributions"
+          >
             {{ loading ? 'Lade Beiträge…' : 'Beiträge aktualisieren' }}
-          </button>
+            <FontAwesomeIcon :icon="faRotate" />
+          </Button>
           <p v-if="loadError" role="alert">{{ loadError }}</p>
           <challenges-list
               v-if="challengesStore.challenges.length"
@@ -38,21 +46,24 @@ import {onMounted} from 'vue';
 import ChallengeHandler from './ChallengeHandler.vue';
 import CallActiveWarningBanner from '../CallActiveWarningBanner.vue';
 import {useChallengeContributions} from './useChallengeContributions';
+import Button from 'primevue/button';
+import {faRotate} from '@fortawesome/free-solid-svg-icons';
+import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
 
-const challengesStore = useChallengesStore();
-const picBucketStore = usePicBucketStore();
+const challengesStore                         = useChallengesStore();
+const picBucketStore                          = usePicBucketStore();
 const {loading, loadError, loadContributions} = useChallengeContributions(
-  () => challengesStore.gameId,
-  picBucketStore,
-  {
-    clearOnLoad: false,
-    skipWhileLoading: true,
-    onLoaded: contributions => {
-      challengesStore.challenges.forEach(challenge => {
-        challenge.contributions = contributions.filter(item => item.challengeId === challenge._id);
-      });
-    },
-  }
+    () => challengesStore.gameId,
+    picBucketStore,
+    {
+      clearOnLoad:      false,
+      skipWhileLoading: true,
+      onLoaded:         contributions => {
+        challengesStore.challenges.forEach(challenge => {
+          challenge.contributions = contributions.filter(item => item.challengeId === challenge._id);
+        });
+      },
+    }
 );
 
 onMounted(loadContributions);

@@ -7,7 +7,17 @@
 <template>
   <div class="call-challenges">
     <template v-if="!selected">
-      <Button label="Beiträge aktualisieren" severity="secondary" :disabled="loading" @click="loadContributions" />
+      <Button
+          variant="text"
+          raised
+          severity="secondary"
+          class="refresh-button"
+          :disabled="loading"
+          @click="loadContributions"
+      >
+        {{ loading ? 'Lade Beiträge…' : 'Beiträge aktualisieren' }}
+        <FontAwesomeIcon :icon="faRotate" />
+      </Button>
       <p v-if="loadError" role="alert">{{ loadError }}</p>
       <p v-else-if="loading">Beiträge werden geladen…</p>
       <p v-else-if="!teamContributions.length">Keine Beiträge vorhanden.</p>
@@ -36,6 +46,8 @@ import {useContributionReview} from '../../challenges/useContributionReview';
 import {useChallengeContributions} from '../../challenges/useChallengeContributions';
 import ContributionCard from '../../challenges/ContributionCard.vue';
 import ContributionEditor from '../../challenges/ContributionEditor.vue';
+import {faRotate} from '@fortawesome/free-solid-svg-icons';
+import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
 
 const receptionStore = useReceptionStore();
 const challengesStore = useChallengesStore();
