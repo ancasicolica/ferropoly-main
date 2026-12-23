@@ -1,6 +1,7 @@
 import {ref, toValue} from 'vue';
-import {loadContributions as fetchContributions} from '../../../../lib/adapters/challengeContributions';
+import {useChallengesStore} from '../../../../common/store/challengesStore';
 
+/** Loads challenge contributions, refreshes related pictures, and exposes loading state to Reception views. */
 export function useChallengeContributions(gameId, picBucketStore, options = {}) {
   const {
     canLoad = () => true,
@@ -9,6 +10,7 @@ export function useChallengeContributions(gameId, picBucketStore, options = {}) 
     onLoaded = () => {},
     skipWhileLoading = false,
   } = options;
+  const challengesStore = useChallengesStore();
   const contributions = ref([]);
   const loading = ref(false);
   const loadError = ref('');
@@ -30,7 +32,7 @@ export function useChallengeContributions(gameId, picBucketStore, options = {}) 
 
     loading.value = true;
     try {
-      const loadedContributions = await fetchContributions(currentGameId);
+      const loadedContributions = await challengesStore.loadContributions();
       await picBucketStore.fetchPictures({gameId: currentGameId});
       if (sequence === loadSequence) {
         contributions.value = loadedContributions;

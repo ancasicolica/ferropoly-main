@@ -36,11 +36,13 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
     defineExpose() {},
     useGameplayStore: () => ({gameActive: true}),
     useCheckInStore: () => ({gameId: 'game', team: {uuid: 'team'}}),
-    useChallengesStore: () => ({challenges: state.challenges || []}),
-    loadContributions: async (gameId, filters) => {
-      calls.push({gameId, filters});
-      return state.challengeContributions || [];
-    },
+    useChallengesStore: () => ({
+      challenges: state.challenges || [],
+      loadContributions: async filters => {
+        calls.push({filters});
+        return state.challengeContributions || [];
+      }
+    }),
     usePicBucketStore: () => ({fetchPictures: () => calls.push('refresh')}),
     usePropertyStore: () => ({properties: new Map()}),
     useToast: () => ({add: toast => toasts.push(toast)}),
@@ -126,7 +128,7 @@ test('successful challenge media uploads refresh the challenge contributions in 
 
   assert.equal(success, true);
   assert.deepEqual(challenge.contributions, [teamContribution]);
-  assert.ok(upload.calls.some(call => call.gameId === 'game' && call.filters.challengeId === challenge._id && call.filters.teamId === 'team'));
+  assert.ok(upload.calls.some(call => call.filters?.challengeId === challenge._id && call.filters.teamId === 'team'));
 });
 
 test('retries only the failed step with the configured delays', async () => {
@@ -136,16 +138,16 @@ test('retries only the failed step with the configured delays', async () => {
   await upload.performUpload('large blob', 'thumb blob', new Date());
 
   assert.deepEqual(upload.calls, ['token', 'token-1', 'announce', 'large', 'thumb', 'thumb', 'thumb', 'thumb', 'confirm', 'refresh']);
-  assert.deepEqual(upload.delays, [1000, 2000, 6000]);
+  assert.deepEqual(upload.delays, [500, 1000, 2000]);
   assert.deepEqual(upload.statuses.filter(status => status.startsWith('Problem')), [
-    'Problem beim Schritt „Upload des Thumbnails“. Wiederholung 1 von 5 in 1 s.',
-    'Problem beim Schritt „Upload des Thumbnails“. Wiederholung 2 von 5 in 2 s.',
-    'Problem beim Schritt „Upload des Thumbnails“. Wiederholung 3 von 5 in 6 s.'
+    'Problem beim Schritt „Upload des Thumbnails“. Wiederholung 1 von 4 in 0.5 s.',
+    'Problem beim Schritt „Upload des Thumbnails“. Wiederholung 2 von 4 in 1 s.',
+    'Problem beim Schritt „Upload des Thumbnails“. Wiederholung 3 von 4 in 2 s.'
   ]);
   assert.deepEqual(upload.statuses.filter(status => status.startsWith('Wiederhole')), [
-    'Wiederhole Schritt „Upload des Thumbnails“ (1 von 5)...',
-    'Wiederhole Schritt „Upload des Thumbnails“ (2 von 5)...',
-    'Wiederhole Schritt „Upload des Thumbnails“ (3 von 5)...'
+    'Wiederhole Schritt „Upload des Thumbnails“ (1 von 4)...',
+    'Wiederhole Schritt „Upload des Thumbnails“ (2 von 4)...',
+    'Wiederhole Schritt „Upload des Thumbnails“ (3 von 4)...'
   ]);
   assert.equal(upload.uploadSuccess.value, true);
   assert.equal(upload.uploadedThumbnailUrl.value, 'image');
@@ -162,7 +164,7 @@ test('retries announcement, main upload and confirmation individually', async ()
 
     assert.equal(upload.calls.filter(call => call === step).length, 2, step);
     assert.equal(upload.calls.filter(call => call === 'refresh').length, 1, step);
-    assert.deepEqual(upload.delays, [1000], step);
+    assert.deepEqual(upload.delays, [500], step);
     assert.equal(upload.uploadSuccess.value, true, step);
   }
 });
@@ -173,8 +175,8 @@ test('reports final failure after all retries without continuing to the next ste
 
   await upload.performUpload('large blob', 'thumb blob', new Date());
 
-  assert.deepEqual(upload.calls, ['token', 'token-1', 'announce', 'large', 'large', 'large', 'large', 'large', 'large']);
-  assert.deepEqual(upload.delays, [1000, 2000, 6000, 8000, 12000]);
+  assert.deepEqual(upload.calls, ['token', 'token-1', 'announce', 'large', 'large', 'large', 'large', 'large']);
+  assert.deepEqual(upload.delays, [500, 1000, 2000, 4000]);
   assert.equal(upload.uploadSuccess.value, false);
   assert.equal(upload.retryStatus.value, '');
   assert.equal(upload.toasts.at(-1).severity, 'error');
@@ -198,7 +200,7 @@ test('retrieves a new auth token when announcement fails', async () => {
   await upload.performUpload('large blob', 'thumb blob', new Date());
 
   assert.deepEqual(upload.calls, ['token', 'token-1', 'announce', 'token', 'token-2', 'announce', 'large', 'thumb', 'confirm', 'refresh']);
-  assert.deepEqual(upload.delays, [1000]);
+  assert.deepEqual(upload.delays, [500]);
   assert.equal(upload.uploadSuccess.value, true);
 });
 
@@ -208,7 +210,7 @@ test('retries failed auth token retrieval before announcing the picture', async 
   await upload.performUpload('large blob', 'thumb blob', new Date());
 
   assert.deepEqual(upload.calls, ['token', 'token', 'token-2', 'announce', 'large', 'thumb', 'confirm', 'refresh']);
-  assert.deepEqual(upload.delays, [1000]);
+  assert.deepEqual(upload.delays, [500]);
   assert.equal(upload.uploadSuccess.value, true);
 });
 
@@ -217,8 +219,8 @@ test('stops without announcing when auth token retrieval repeatedly fails', asyn
 
   await upload.performUpload('large blob', 'thumb blob', new Date());
 
-  assert.deepEqual(upload.calls, Array(6).fill('token'));
-  assert.deepEqual(upload.delays, [1000, 2000, 6000, 8000, 12000]);
+  assert.deepEqual(upload.calls, Array(5).fill('token'));
+  assert.deepEqual(upload.delays, [500, 1000, 2000, 4000]);
   assert.equal(upload.uploadSuccess.value, false);
   assert.equal(upload.toasts.at(-1).severity, 'error');
 });

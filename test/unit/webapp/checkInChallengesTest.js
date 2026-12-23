@@ -34,7 +34,6 @@ function createReviewState(review = null, contributions = [{text: 'Unser Beitrag
     useChallengesStore: () => ({gameId: 'game-1'}),
     ChallengeContribution: class {},
     getAuthToken: async () => '',
-    loadContributions: async () => [],
     CheckInChallengeTextForm: {},
     CheckInChallengePictures: {},
     CheckInChallengeTextList: {}
@@ -70,16 +69,17 @@ test('Check-in stores the current team contribution on its challenge', async () 
     useToast: () => ({add() {}}),
     Message: {},
     useCheckInStore: () => ({team: {uuid: 'team-1'}}),
-    useChallengesStore: () => ({gameId: 'game-1'}),
+    useChallengesStore: () => ({
+      gameId: 'game-1',
+      loadContributions: async filters => {
+        assert.deepEqual(filters, {challengeId: challenge._id, teamId: 'team-1'});
+        return [teamContribution];
+      }
+    }),
     ChallengeContribution: class {
       constructor(item) { Object.assign(this, item); }
     },
     getAuthToken: async () => '',
-    loadContributions: async (gameId, filters) => {
-      assert.equal(gameId, 'game-1');
-      assert.deepEqual(filters, {challengeId: challenge._id, teamId: 'team-1'});
-      return [teamContribution];
-    },
     CheckInChallengeTextForm: {},
     CheckInChallengePictures: {},
     CheckInChallengeTextList: {}
@@ -117,7 +117,11 @@ test('Check-in lists completed challenges only when this team has contributed', 
   const challengesStore = {
     gameId: 'game-1',
     challenges: [activeChallenge],
-    async fetchCurrentChallenges() {}
+    async fetchCurrentChallenges() {},
+    async loadContributions(filters) {
+      contributionRequests.push(filters);
+      return teamContributions;
+    }
   };
   const endedChallenges = [
     {_id: 'completed-with-contribution', schedule: {end: new Date(Date.now() - 1000)}},
@@ -140,11 +144,6 @@ test('Check-in lists completed challenges only when this team has contributed', 
     ref,
     useCheckInStore: () => ({team: {uuid: 'team-1'}}),
     useChallengesStore: () => challengesStore,
-    loadContributions: async (gameId, filters) => {
-      assert.equal(gameId, 'game-1');
-      contributionRequests.push(filters);
-      return teamContributions;
-    },
     CheckInChallenge: {}
   });
 

@@ -44,7 +44,6 @@ import Button from 'primevue/button';
 import {computed, onMounted, ref} from 'vue';
 import {useCheckInStore} from '../../store/CheckInStore';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
-import {loadContributions} from '../../../../lib/adapters/challengeContributions';
 import CheckInChallenge from './CheckInChallenge.vue';
 
 const challengesStore         = useChallengesStore();
@@ -68,7 +67,9 @@ async function loadCompletedChallenges() {
       const end = new Date(challenge.schedule?.end).getTime();
       return Number.isFinite(end) && end < now;
     });
-    const teamContributions            = endedChallenges.length > 0 ? await loadContributions(gameId, {teamId}) : [];
+    const teamContributions            = endedChallenges.length > 0
+      ? await challengesStore.loadContributions({teamId})
+      : [];
     const challengesWithContributions = endedChallenges.map(challenge => ({
       ...challenge,
       contributions: teamContributions.filter(contribution => contribution.challengeId === challenge._id),

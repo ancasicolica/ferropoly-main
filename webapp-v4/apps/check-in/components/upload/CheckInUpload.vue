@@ -151,7 +151,6 @@ import {useChallengesStore} from '../../../../common/store/challengesStore';
 import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';
 import {useToast} from 'primevue/usetoast';
 import {getAuthToken} from '../../../../common/adapters/authToken';
-import {loadContributions} from '../../../../lib/adapters/challengeContributions';
 import {announcePicture, uploadPicture, confirmPicture} from '../../lib/picUploader';
 import {savePendingPicture, listPendingPictures, removePendingPicture} from '../../lib/pendingPictures';
 import geograph from '../../lib/geograph';
@@ -175,6 +174,7 @@ const selectedProperty      = ref(null);
 const positionUpdateTrigger = ref(0);
 const pendingPictures       = ref([]);
 
+/** Refreshes and stores contributions after a challenge picture has been uploaded. */
 const refreshChallengeContributions = async (picture, gameId, teamId) => {
   if (!picture.challengeId) {
     return;
@@ -184,7 +184,7 @@ const refreshChallengeContributions = async (picture, gameId, teamId) => {
     return;
   }
   try {
-    challenge.contributions = await loadContributions(gameId, {challengeId: picture.challengeId, teamId});
+    challenge.contributions = await challengesStore.loadContributions({challengeId: picture.challengeId, teamId});
   }
   catch (err) {
     console.error('Challenge contributions could not be refreshed', err);

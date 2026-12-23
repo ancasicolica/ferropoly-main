@@ -66,7 +66,6 @@ import {useCheckInStore} from '../../store/CheckInStore';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
 import {ChallengeContribution} from '../../../../common/lib/ChallengeContribution';
 import {getAuthToken} from '../../../../common/adapters/authToken';
-import {loadContributions} from '../../../../lib/adapters/challengeContributions';
 import CheckInChallengeTextForm from './CheckInChallengeTextForm.vue';
 import CheckInChallengePictures from './CheckInChallengePictures.vue';
 import CheckInChallengeTextList from './CheckInChallengeTextList.vue';
@@ -119,6 +118,7 @@ const isChallengeEnded = computed(() => {
   return Number.isFinite(end) && currentTime.value > end;
 });
 
+/** Loads this team's contributions for the challenge and updates the challenge in the store. */
 async function fetchChallengeContributions() {
   if (props.challenge.teamContributionsLoaded) {
     return;
@@ -129,7 +129,7 @@ async function fetchChallengeContributions() {
     return;
   }
   try {
-    const contributions = await loadContributions(gameId, {challengeId: props.challenge._id, teamId});
+    const contributions = await challengesStore.loadContributions({challengeId: props.challenge._id, teamId});
     props.challenge.contributions = contributions;
     props.challenge.teamContributionsLoaded = true;
   }

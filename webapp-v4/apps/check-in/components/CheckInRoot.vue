@@ -199,6 +199,7 @@ async function onChallengeReview(info) {
         });
       }
       await challengesStore.fetchCurrentChallenges(gameId);
+      await challengesStore.loadContributions({teamId: checkInStore.team?.uuid});
     }
   }
   catch (ex) {
