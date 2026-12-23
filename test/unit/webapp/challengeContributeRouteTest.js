@@ -44,6 +44,8 @@ const route = SandboxedModule.require(path.join(__dirname, '../../../main/routes
     '../lib/accounting/teamAccount': {receiveFromBank: async () => {}},
     '../../common/models/accounting/teamAccountTransactionTypes': {TEAM_TRANSACTION_CHALLENGE: 40},
     '../lib/ferroSocket': {get: () => ({emitToAdmins: () => {}, emitToTeam: () => {}})},
+    '../lib/gameLog': {addEntry: async () => {}},
+    '../lib/gameCache': {getGameData: async () => ({teams: new Map()})},
     lodash: require('lodash')
   }
 });

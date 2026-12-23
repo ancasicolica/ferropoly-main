@@ -28,7 +28,7 @@
         <p v-if="contribution.review.comment" class="text">{{ contribution.review.comment }}</p>
       </div>
     </section>
-    <section v-if="!hasReview" class="review-form">
+    <section v-if="canReview" class="review-form">
       <h3>Beitrag bewerten</h3>
       <ul>
         <li v-for="proof in proofStatus" :key="proof.label">
@@ -58,7 +58,7 @@
       <p v-if="saveError" role="alert" class="missing">{{ saveError }}</p>
     </section>
     <div class="actions">
-      <Button v-if="hasReview" type="button" label="Zurück" severity="secondary" @click="$emit('close')" />
+      <Button v-if="!canReview" type="button" label="Zurück" severity="secondary" @click="$emit('close')" />
       <template v-else>
         <Button type="button" label="Speichern" severity="primary" :disabled="saving || !commentValid" @click="save" />
         <Button type="button" label="Abbrechen" severity="secondary" :disabled="saving" @click="$emit('close')" />
@@ -89,10 +89,11 @@ const formatDate = value => {
   return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat('de-CH', {dateStyle: 'short', timeStyle: 'short'}).format(date) : '–';
 };
 const formatAmount = value => value == null ? '–' : `${new Intl.NumberFormat('de-CH').format(value)} Fr.`;
-const hasReview = computed(() => !!props.contribution.review);
+const canReview = computed(() => props.contribution.review?.accomplished !== true);
 const existingReview = props.contribution.review;
-const accomplished = ref(existingReview?.accomplished ?? null);
-const comment = ref(existingReview?.comment ?? '');
+const replacingRejectedReview = existingReview?.accomplished === false;
+const accomplished = ref(replacingRejectedReview ? null : (existingReview?.accomplished ?? null));
+const comment = ref(replacingRejectedReview ? '' : (existingReview?.comment ?? ''));
 const rewardMin = props.challenge.reward?.min ?? 0;
 const rewardMax = props.challenge.reward?.max ?? rewardMin;
 const reward = ref(rewardMax);
@@ -114,7 +115,7 @@ const proofStatus = computed(() => {
   ].filter(item => props.challenge.proof?.[item.key]);
 });
 function save() {
-  if (hasReview.value) return;
+  if (!canReview.value) return;
   validationError.value = '';
   if (accomplished.value === null) {
     validationError.value = 'Bitte eine Bewertung auswählen.';

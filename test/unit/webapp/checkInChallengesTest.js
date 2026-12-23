@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {test} = require('node:test');
-const {parse, compileScript} = require('@vue/compiler-sfc');
+const {parse, compileScript, compileTemplate} = require('@vue/compiler-sfc');
 const {computed, ref} = require('vue');
 const path = require('node:path');
 
@@ -13,6 +13,45 @@ function createCheckInChallenge(challenge, dependencies) {
   const code = script.content.replace(/^import .*;?$/gm, '').replace('export default', 'return');
   const component = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
   return component.setup({challenge}, {expose() {}});
+}
+
+function createReviewState(review = null, contributions = [{text: 'Unser Beitrag'}]) {
+  return createCheckInChallenge({
+    contributions: [{contributions, review}]
+  }, {
+    Challenge: class {},
+    formatGameTime: () => '',
+    formatPrice: () => '',
+    formatTimestampAsAgo: () => '',
+    computed,
+    onMounted() {},
+    onUnmounted() {},
+    ref,
+    axios: {},
+    useToast: () => ({add() {}}),
+    Message: {},
+    useCheckInStore: () => ({team: {uuid: 'team-1'}}),
+    useChallengesStore: () => ({gameId: 'game-1'}),
+    ChallengeContribution: class {},
+    getAuthToken: async () => '',
+    loadContributions: async () => [],
+    CheckInChallengeTextForm: {},
+    CheckInChallengePictures: {},
+    CheckInChallengeTextList: {}
+  });
+}
+
+function createCheckInChallenges(dependencies) {
+  const filename = path.join(__dirname, '../../../webapp-v4/apps/check-in/components/challenges/CheckInChallenges.vue');
+  const {descriptor, errors} = parse(readFileSync(filename, 'utf8'), {filename});
+  assert.deepEqual(errors, []);
+  const script = compileScript(descriptor, {id: 'check-in-challenges'});
+  const template = compileTemplate({source: descriptor.template.content, filename, id: 'check-in-challenges',
+    compilerOptions: {bindingMetadata: script.bindings}});
+  assert.deepEqual(template.errors, []);
+  const code = script.content.replace(/^import .*;?$/gm, '').replace('export default', 'return');
+  const component = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
+  return component.setup({}, {expose() {}, emit() {}});
 }
 
 test('Check-in stores the current team contribution on its challenge', async () => {
@@ -50,4 +89,69 @@ test('Check-in stores the current team contribution on its challenge', async () 
 
   assert.deepEqual(challenge.contributions, [teamContribution]);
   assert.deepEqual(state.challengeContributions.value, [{text: 'Unser Beitrag'}]);
+});
+
+test('Check-in exposes whether a challenge contribution was accepted or rejected', () => {
+  const accepted = createReviewState({accomplished: true, reward: 1000});
+  const rejected = createReviewState({accomplished: false, reward: 0});
+  const pending = createReviewState();
+  const empty = createReviewState(null, []);
+  const reviewInProgress = createReviewState({accomplished: undefined, reward: 0});
+
+  assert.equal(accepted.isChallengeAccomplished.value, true);
+  assert.equal(accepted.accomplishedReward.value, 1000);
+  assert.equal(accepted.isChallengeRejected.value, false);
+  assert.equal(accepted.hasContributionPendingReview.value, false);
+  assert.equal(rejected.isChallengeAccomplished.value, false);
+  assert.equal(rejected.isChallengeRejected.value, true);
+  assert.equal(rejected.hasContributionPendingReview.value, false);
+  assert.equal(pending.isChallengeAccomplished.value, false);
+  assert.equal(pending.isChallengeRejected.value, false);
+  assert.equal(pending.hasContributionPendingReview.value, true);
+  assert.equal(empty.hasContributionPendingReview.value, false);
+  assert.equal(reviewInProgress.hasContributionPendingReview.value, false);
+});
+
+test('Check-in lists completed challenges only when this team has contributed', async () => {
+  const activeChallenge = {_id: 'active'};
+  const challengesStore = {
+    gameId: 'game-1',
+    challenges: [activeChallenge],
+    async fetchCurrentChallenges() {}
+  };
+  const endedChallenges = [
+    {_id: 'completed-with-contribution', schedule: {end: new Date(Date.now() - 1000)}},
+    {_id: 'completed-without-contribution', schedule: {end: new Date(Date.now() - 1000)}},
+    {_id: 'not-yet-completed', schedule: {end: new Date(Date.now() + 60_000)}}
+  ];
+  let mounted;
+  const loadedContributionChallenges = [];
+  const state = createCheckInChallenges({
+    axios: {get: async url => {
+      assert.equal(url, '/challenges/all/game-1');
+      return {data: endedChallenges};
+    }},
+    computed,
+    onMounted: callback => { mounted = callback; },
+    ref,
+    useCheckInStore: () => ({team: {uuid: 'team-1'}}),
+    useChallengesStore: () => challengesStore,
+    loadContributions: async (gameId, filters) => {
+      assert.equal(gameId, 'game-1');
+      assert.equal(filters.teamId, 'team-1');
+      loadedContributionChallenges.push(filters.challengeId);
+      return filters.challengeId === 'completed-with-contribution'
+        ? [{contributions: [{text: 'Unser Beitrag'}]}]
+        : [];
+    },
+    CheckInChallenge: {}
+  });
+
+  assert.equal(state.showCompletedChallenges.value, true);
+  await mounted();
+
+  assert.deepEqual(state.activeChallenges.value, [activeChallenge]);
+  assert.deepEqual(state.completedChallenges.value.map(challenge => challenge._id), ['completed-with-contribution']);
+  assert.equal(state.completedChallenges.value[0].teamContributionsLoaded, true);
+  assert.deepEqual(loadedContributionChallenges, ['completed-with-contribution', 'completed-without-contribution']);
 });

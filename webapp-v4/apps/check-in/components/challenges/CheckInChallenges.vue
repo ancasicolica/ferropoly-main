@@ -7,24 +7,70 @@
 <template>
   <div>
     <h1>Challenges</h1>
-    <div v-if="challengesStore.challenges.length === 0"> Aktuell gibt es keine Challenges, komm später wieder vorbei!
-    </div>
-    <div v-else>
-      <check-in-challenge v-for="challenge in challengesStore.challenges" :challenge="challenge" :key="challenge._id" />
-    </div>
+    <section aria-labelledby="active-challenges-title">
+      <h2 id="active-challenges-title">Aktive Challenges</h2>
+      <div v-if="activeChallenges.length === 0">Aktuell gibt es keine Challenges, komm später wieder vorbei!</div>
+      <check-in-challenge v-for="challenge in activeChallenges" :challenge="challenge" :key="challenge._id" />
+    </section>
+    <section aria-labelledby="completed-challenges-title">
+      <div class="completed-challenges-header">
+        <h2 id="completed-challenges-title">Abgeschlossene Challenges</h2>
+        <button type="button" aria-controls="completed-challenges-list" :aria-expanded="showCompletedChallenges"
+                @click="showCompletedChallenges = !showCompletedChallenges">
+          {{ showCompletedChallenges ? 'ausblenden' : 'einblenden' }}
+        </button>
+      </div>
+      <div v-if="showCompletedChallenges" id="completed-challenges-list">
+        <div v-if="completedChallenges.length === 0">Keine abgeschlossenen Challenges mit einem Beitrag deiner Gruppe.</div>
+        <check-in-challenge v-for="challenge in completedChallenges" :challenge="challenge" :key="challenge._id" />
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup>
 
-import {onMounted} from 'vue';
+import axios from 'axios';
+import {computed, onMounted, ref} from 'vue';
+import {useCheckInStore} from '../../store/CheckInStore';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
+import {loadContributions} from '../../../../lib/adapters/challengeContributions';
 import CheckInChallenge from './CheckInChallenge.vue';
 
 const challengesStore = useChallengesStore();
+const checkInStore = useCheckInStore();
+const activeChallenges = computed(() => challengesStore.challenges);
+const completedChallenges = ref([]);
+const showCompletedChallenges = ref(true);
+
+async function loadCompletedChallenges() {
+  const gameId = challengesStore.gameId;
+  const teamId = checkInStore.team?.uuid;
+  if (!gameId || !teamId) {
+    return;
+  }
+
+  try {
+    const response = await axios.get(`/challenges/all/${encodeURIComponent(gameId)}`);
+    const now = Date.now();
+    const endedChallenges = response.data.filter(challenge => {
+      const end = new Date(challenge.schedule?.end).getTime();
+      return Number.isFinite(end) && end < now;
+    });
+    const challengesWithContributions = await Promise.all(endedChallenges.map(async challenge => {
+      const contributions = await loadContributions(gameId, {challengeId: challenge._id, teamId});
+      return {...challenge, contributions, teamContributionsLoaded: true};
+    }));
+    completedChallenges.value = challengesWithContributions.filter(challenge =>
+      challenge.contributions.some(contribution => contribution.contributions?.length > 0));
+  } catch (error) {
+    console.error('Abgeschlossene Challenges konnten nicht geladen werden', error);
+  }
+}
 
 onMounted(async () => {
   await challengesStore.fetchCurrentChallenges();
+  await loadCompletedChallenges();
 })
 </script>
 

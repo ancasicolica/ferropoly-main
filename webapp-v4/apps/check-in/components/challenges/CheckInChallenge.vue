@@ -23,7 +23,7 @@
         <dd v-if="challenge.reward.min === challenge.reward.max">{{ formatPrice(challenge.reward.min) }}</dd>
         <dd v-else>{{ formatPrice(challenge.reward.min) }} - {{ formatPrice(challenge.reward.max) }}</dd>
       </div>
-      <div class="detail">
+      <div class="detail mb-3">
         <dt>Beweis einreichen durch</dt>
         <dd class="proof-options">
           <span v-if="challenge.proof.picture">Bild</span>
@@ -33,12 +33,21 @@
         </dd>
       </div>
     </dl>
-    <Message v-if="isChallengeEnded" severity="warn">
+    <Message v-if="isChallengeEnded && !isChallengeAccomplished" severity="warn">
       Die Challenge ist beendet, es können keine Beiträge mehr eingereicht werden.
     </Message>
-    <CheckInChallengeTextForm v-if="isWithinChallengePeriod" v-model="textContribution" :challenge="challenge" :is-submitting="isSubmittingText"
+    <Message v-if="isChallengeAccomplished" severity="success">
+      Die Challenge wurde erfüllt. Belohnung: {{ formatPrice(accomplishedReward) }} CHF
+    </Message>
+    <Message v-if="isChallengeRejected" severity="warn">
+      Euer Beitrag wurde abgelehnt, bitte prüft, ob zusätzliche Infos hochgeladen werden müssen.
+    </Message>
+    <Message v-if="hasContributionPendingReview" severity="info">
+      Dein Beitrag zur Challenge ist der Zentrale übermittelt und in Prüfung.
+    </Message>
+    <CheckInChallengeTextForm v-if="isWithinChallengePeriod && !isChallengeAccomplished" v-model="textContribution" :challenge="challenge" :is-submitting="isSubmittingText"
                               :error="textContributionError" @submit="submitTextContribution" />
-    <CheckInChallengePictures :challenge="challenge" :can-contribute="isWithinChallengePeriod" />
+    <CheckInChallengePictures :challenge="challenge" :can-contribute="isWithinChallengePeriod && !isChallengeAccomplished" />
     <CheckInChallengeTextList v-if="challenge.proof.text" :contributions="challengeContributions" />
   </article>
 </template>
@@ -75,6 +84,14 @@ const toast = useToast();
 const textContribution = ref('');
 const challengeContributions = computed(() => (props.challenge.contributions || [])
   .flatMap(challengeContribution => challengeContribution.contributions || []));
+const isChallengeAccomplished = computed(() => (props.challenge.contributions || [])
+  .some(challengeContribution => challengeContribution.review?.accomplished === true));
+const accomplishedReward = computed(() => (props.challenge.contributions || [])
+  .find(challengeContribution => challengeContribution.review?.accomplished === true)?.review?.reward);
+const isChallengeRejected = computed(() => (props.challenge.contributions || [])
+  .some(challengeContribution => challengeContribution.review?.accomplished === false));
+const hasContributionPendingReview = computed(() => (props.challenge.contributions || [])
+  .some(challengeContribution => !challengeContribution.review && challengeContribution.contributions?.length > 0));
 const isSubmittingText = ref(false);
 const textContributionError = ref('');
 const currentTime = ref(Date.now());
@@ -98,6 +115,9 @@ const isChallengeEnded = computed(() => {
 });
 
 async function fetchChallengeContributions() {
+  if (props.challenge.teamContributionsLoaded) {
+    return;
+  }
   const gameId = challengesStore.gameId;
   const teamId = checkInStore.team?.uuid;
   if (!gameId || !teamId || !props.challenge._id) {
@@ -106,6 +126,7 @@ async function fetchChallengeContributions() {
   try {
     const contributions = await loadContributions(gameId, {challengeId: props.challenge._id, teamId});
     props.challenge.contributions = contributions;
+    props.challenge.teamContributionsLoaded = true;
   }
   catch (err) {
     textContributionError.value = err.response?.data?.message || 'Die übermittelten Texte konnten nicht geladen werden.';

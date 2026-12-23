@@ -16,3 +16,11 @@ test('ChallengeContribution maps a single review object', () => {
   assert.notEqual(contribution.review, review);
   assert.equal(contribution.reviewRequired(), false);
 });
+
+test('ChallengeContribution requires a review again after a rejection is cleared', () => {
+  const pendingContribution = new ChallengeContribution({contributions: [{text: 'Zusätzlicher Beweis'}]});
+  const rejectedContribution = new ChallengeContribution({contributions: [{text: 'Beweis'}], review: {accomplished: false}});
+
+  assert.equal(rejectedContribution.reviewRequired(), false);
+  assert.equal(pendingContribution.reviewRequired(), true);
+});

@@ -14,6 +14,40 @@ function component(name, dependencies, props = {}, emit = () => {}) {
       ref, dependencies.axios, dependencies.getAuthToken
     );
   }
+  if (name === 'ReceptionChallengesRoot.vue' || name.endsWith('CallChallengeRoot.vue')) {
+    dependencies.useChallengeContributions = (gameId, picBucketStore, options = {}) => {
+      const contributions = ref([]);
+      const loading = ref(false);
+      const loadError = ref('');
+      const loadContributions = async () => {
+        if (options.skipWhileLoading && loading.value) return;
+        if (options.clearOnLoad !== false) contributions.value = [];
+        options.onLoadStart?.();
+        loadError.value = '';
+        const currentGameId = typeof gameId === 'function' ? gameId() : gameId;
+        if (!currentGameId || (options.canLoad && !options.canLoad())) {
+          loading.value = false;
+          return;
+        }
+        loading.value = true;
+        try {
+          const loadedContributions = dependencies.fetchContributions
+            ? await dependencies.fetchContributions(currentGameId)
+            : (await dependencies.axios.get(`/challengeContribute/${encodeURIComponent(currentGameId)}`)).data
+              .map(item => new dependencies.ChallengeContribution(item));
+          await picBucketStore.fetchPictures({gameId: currentGameId});
+          contributions.value = loadedContributions;
+          options.onLoaded?.(loadedContributions);
+        } catch (error) {
+          console.error(error);
+          loadError.value = 'Die Beiträge konnten nicht geladen werden.';
+        } finally {
+          loading.value = false;
+        }
+      };
+      return {contributions, loading, loadError, loadContributions};
+    };
+  }
   const {descriptor, errors} = parse(readFileSync(filename, 'utf8'), {filename});
   assert.deepEqual(errors, []);
   const script = compileScript(descriptor, {id: name});
@@ -179,21 +213,25 @@ test('Bewertung prüft Nachweise und begründet abgelehnte Beiträge', () => {
   assert.equal(state.commentPlaceholder.value, '');
 });
 
-test('Bewertete Beiträge können nicht erneut bewertet werden', () => {
+test('Abgelehnte Beiträge können erneut, bestätigte nicht erneut bewertet werden', () => {
   const source = readFileSync(path.join(__dirname, '../../../webapp-v4/apps/reception/components/challenges/ContributionEditor.vue'), 'utf8');
-  assert.match(source, /<section v-if="!hasReview" class="review-form">/);
-  assert.match(source, /<Button v-if="hasReview"[^>]*label="Zurück"[^>]*@click="\$emit\('close'\)"/);
+  assert.match(source, /<section v-if="canReview" class="review-form">/);
+  assert.match(source, /<Button v-if="!canReview"[^>]*label="Zurück"[^>]*@click="\$emit\('close'\)"/);
   const events = [];
-  const props = reactive({teamName: 'Team', challenge: {}, contribution: {review: null}});
+  const props = reactive({teamName: 'Team', challenge: {}, contribution: {review: {accomplished: false, comment: 'Nicht ausreichend belegt, bitte ergänzen'}}});
   const state = component('ContributionEditor.vue', {
     usePicBucketStore: () => ({pictures: []}), ref, computed, Slider: {}, Textarea: {}, PicturePreview: {}
   }, props, (...args) => events.push(args));
-  assert.equal(state.hasReview.value, false);
-  props.contribution.review = {accomplished: false};
-  assert.equal(state.hasReview.value, true);
+  assert.equal(state.canReview.value, true);
+  assert.equal(state.accomplished.value, null);
+  assert.equal(state.comment.value, '');
   state.accomplished.value = true;
   state.save();
-  assert.deepEqual(events, []);
+  assert.deepEqual(events, [['save', {accomplished: true, comment: '', reward: 0}]]);
+  props.contribution.review = {accomplished: true};
+  assert.equal(state.canReview.value, false);
+  state.save();
+  assert.equal(events.length, 1);
 });
 
 test('Bewertung wird gespeichert und bei Fehler bleibt der Editor geöffnet', async () => {
