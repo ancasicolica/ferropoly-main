@@ -164,7 +164,7 @@ export const usePicBucketStore = defineStore('PicBucket', {
         existingPic.teamName     = teamsStore.idToTeamName(pic.teamId);
         existingPic.locationName = propertyStore.properties.get(pic.propertyId)?.location.name;
         existingPic.timestamp    = DateTime.fromISO(pic.timestamp);
-        console.log('Updated existing pic', existingPic);
+        // console.log('Updated existing pic', existingPic);
       } else {
         pic.teamName     = teamsStore.idToTeamName(pic.teamId);
         pic.locationName = propertyStore.properties.get(pic.propertyId)?.location.name;
