@@ -121,3 +121,16 @@ test('all-team contribution loads use game-wide authorization and do not filter 
   assert.deepEqual(verifiedGames[1], ['player@example.com', gameId]);
   assert.deepEqual(contributionQueries.at(-1), [gameId, 'challenge-2', null]);
 });
+
+test('team-wide contribution loads authorize the team and do not filter by challenge', async () => {
+  const gameId = 'game-3';
+  const teamId = 'team-3';
+  const session = {passport: {user: 'player@example.com'}};
+  const response = makeResponse();
+
+  await handlers.get['/:gameId/team/:teamId']({params: {gameId, teamId}, session}, response);
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(verifiedPlayers.at(-1), ['player@example.com', gameId, teamId]);
+  assert.deepEqual(contributionQueries.at(-1), [gameId, null, teamId]);
+});

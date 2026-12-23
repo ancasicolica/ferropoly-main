@@ -53,6 +53,7 @@ const activeChallenges        = computed(() => challengesStore.challenges);
 const completedChallenges     = ref([]);
 const showCompletedChallenges = ref(false);
 
+/** Loads ended challenges and keeps only those with contributions from the current team. */
 async function loadCompletedChallenges() {
   const gameId = challengesStore.gameId;
   const teamId = checkInStore.team?.uuid;
@@ -67,9 +68,11 @@ async function loadCompletedChallenges() {
       const end = new Date(challenge.schedule?.end).getTime();
       return Number.isFinite(end) && end < now;
     });
-    const challengesWithContributions = await Promise.all(endedChallenges.map(async challenge => {
-      const contributions = await loadContributions(gameId, {challengeId: challenge._id, teamId});
-      return {...challenge, contributions, teamContributionsLoaded: true};
+    const teamContributions            = endedChallenges.length > 0 ? await loadContributions(gameId, {teamId}) : [];
+    const challengesWithContributions = endedChallenges.map(challenge => ({
+      ...challenge,
+      contributions: teamContributions.filter(contribution => contribution.challengeId === challenge._id),
+      teamContributionsLoaded: true
     }));
     completedChallenges.value         = challengesWithContributions.filter(challenge =>
         challenge.contributions.some(contribution => contribution.contributions?.length > 0));

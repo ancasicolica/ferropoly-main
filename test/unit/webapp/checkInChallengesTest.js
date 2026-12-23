@@ -125,7 +125,11 @@ test('Check-in lists completed challenges only when this team has contributed', 
     {_id: 'not-yet-completed', schedule: {end: new Date(Date.now() + 60_000)}}
   ];
   let mounted;
-  const loadedContributionChallenges = [];
+  const teamContributions = [
+    {_id: 'contribution-1', challengeId: 'completed-with-contribution', contributions: [{text: 'Unser Beitrag'}]},
+    {_id: 'contribution-2', challengeId: 'completed-without-contribution', contributions: []}
+  ];
+  const contributionRequests = [];
   const state = createCheckInChallenges({
     axios: {get: async url => {
       assert.equal(url, '/challenges/all/game-1');
@@ -138,20 +142,18 @@ test('Check-in lists completed challenges only when this team has contributed', 
     useChallengesStore: () => challengesStore,
     loadContributions: async (gameId, filters) => {
       assert.equal(gameId, 'game-1');
-      assert.equal(filters.teamId, 'team-1');
-      loadedContributionChallenges.push(filters.challengeId);
-      return filters.challengeId === 'completed-with-contribution'
-        ? [{contributions: [{text: 'Unser Beitrag'}]}]
-        : [];
+      contributionRequests.push(filters);
+      return teamContributions;
     },
     CheckInChallenge: {}
   });
 
-  assert.equal(state.showCompletedChallenges.value, true);
+  assert.equal(state.showCompletedChallenges.value, false);
   await mounted();
 
   assert.deepEqual(state.activeChallenges.value, [activeChallenge]);
   assert.deepEqual(state.completedChallenges.value.map(challenge => challenge._id), ['completed-with-contribution']);
   assert.equal(state.completedChallenges.value[0].teamContributionsLoaded, true);
-  assert.deepEqual(loadedContributionChallenges, ['completed-with-contribution', 'completed-without-contribution']);
+  assert.deepEqual(state.completedChallenges.value[0].contributions, [teamContributions[0]]);
+  assert.deepEqual(contributionRequests, [{teamId: 'team-1'}]);
 });

@@ -175,7 +175,7 @@ function onChallenges(info) {
   }
 }
 
-function onChallengeReview(info) {
+async function onChallengeReview(info) {
   try {
     const contribution = info.contribution;
     if (!contribution) {
@@ -198,6 +198,7 @@ function onChallengeReview(info) {
           life:     12000
         });
       }
+      await challengesStore.fetchCurrentChallenges(gameId);
     }
   }
   catch (ex) {

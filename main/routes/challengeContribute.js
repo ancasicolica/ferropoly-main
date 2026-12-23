@@ -42,6 +42,11 @@ router.get('/:gameId/:challengeId', async function (req, res) {
   await handleGetContributions(req, res, req.params.gameId, req.params.challengeId, null, true);
 });
 
+/** Gets all challenge contributions for a team. */
+router.get('/:gameId/team/:teamId', async function (req, res) {
+  await handleGetContributions(req, res, req.params.gameId, null, req.params.teamId);
+});
+
 router.get('/:gameId/:challengeId/:teamId', async function (req, res) {
   await handleGetContributions(req, res, req.params.gameId, req.params.challengeId, req.params.teamId);
 });
