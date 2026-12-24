@@ -25,12 +25,13 @@ SandboxedModule.require(path.join(__dirname, '../../../main/routes/picBucketRout
     '../../common/models/challengeModel': {getChallenge: async (gameId, challengeId) => {
       calls.push(['lookup', gameId, challengeId]);
       if (lookupError) throw lookupError;
-      return challenges.filter(c => c.gameId === gameId && c._id === challengeId);
+      return challenges.find(c => c.gameId === gameId && c._id === challengeId);
     }},
     '../../common/models/challengeContributionModel': {addContribution: async (...args) => {
       calls.push(['contribution', ...args]);
       if (contributionError) throw contributionError;
-    }}
+    }},
+    '../lib/ferroSocket': {get: () => ({emitToAdmins: () => {}})}
   }
 });
 

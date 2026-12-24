@@ -12,8 +12,10 @@ const route = SandboxedModule.require(path.join(__dirname, '../../../main/routes
   requires: {
     express: {Router: () => ({get: () => {}, post: (url, handler) => handlers[url] = handler})},
     '../../common/models/challengeContributionModel': {addReview: async (...args) => { saved = args; return result; }},
-    '../../common/models/challengeModel': {getChallenge: async () => { if (challenges instanceof Error) throw challenges; return challenges; }},
+    '../../common/models/challengeModel': {getChallenge: async () => { if (challenges instanceof Error) throw challenges; return challenges[0] ?? null; }},
     '../lib/accounting/teamAccount': {receiveFromBank: async () => {}},
+    '../lib/gameCache': {getGameData: async () => ({teams: new Map()})},
+    '../lib/gameLog': {addEntry: async () => {}},
     '../../common/models/accounting/teamAccountTransactionTypes': {TEAM_TRANSACTION_CHALLENGE: 'challenge'},
     '../../common/lib/logger': {getLogger: () => ({error: () => {}})},
     '../lib/accessor': {admin: 2, verify: async () => rights},
