@@ -1,5 +1,6 @@
 # Changelog Ferropoly Spiel
 
+## v4.3.0 24.12.26 Preview
 * Challenges eingeführt
 * Info Text wird neu bei Login-Screen angezeigt
 * Weg von PrimeVue Charts, hin zu Apache ECharts
