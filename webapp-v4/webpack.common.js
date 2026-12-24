@@ -14,7 +14,8 @@ module.exports = {
   },
   output : {
     filename: '[name].js',
-    path    : path.resolve(__dirname, '..', 'main', 'public', 'js', 'test')
+    path    : path.resolve(__dirname, '..', 'main', 'public', 'js', 'test'),
+    allowOutside: [path.resolve(__dirname, '..', 'main', 'public', 'html')]
   },
   mode   : 'development',
   module : {

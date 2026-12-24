@@ -1,5 +1,7 @@
 # Changelog Ferropoly Spiel
 
+* Dependency updates
+
 ## v4.3.0 24.12.26 Preview
 * Challenges eingeführt
 * Info Text wird neu bei Login-Screen angezeigt
