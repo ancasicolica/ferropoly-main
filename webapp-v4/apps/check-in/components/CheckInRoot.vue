@@ -168,7 +168,7 @@ function onChallenges(info) {
     toast.add({
       severity: 'info',
       summary:  'Challenge beendet',
-      detail:   `Die Challenge "${info.challenge?.title}" ist beendet.`,
+      detail:   `Die aktuelle Challenge ist beendet.`,
       life:     5000
     });
     challengesStore.cleanChallenges();

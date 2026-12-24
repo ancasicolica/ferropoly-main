@@ -53,6 +53,20 @@ function createCheckInChallenges(dependencies) {
   return component.setup({}, {expose() {}, emit() {}});
 }
 
+/** Compiles the dashboard component and exposes its setup state for assertions. */
+function createChallengeDashboard(dependencies) {
+  const filename = path.join(__dirname, '../../../webapp-v4/apps/check-in/components/dashboard/ChallengeOnDashboard.vue');
+  const {descriptor, errors} = parse(readFileSync(filename, 'utf8'), {filename});
+  assert.deepEqual(errors, []);
+  const script = compileScript(descriptor, {id: 'check-in-challenge-dashboard'});
+  const template = compileTemplate({source: descriptor.template.content, filename, id: 'check-in-challenge-dashboard',
+    compilerOptions: {bindingMetadata: script.bindings}});
+  assert.deepEqual(template.errors, []);
+  const code = script.content.replace(/^import .*;?$/gm, '').replace('export default', 'return');
+  const component = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
+  return {state: component.setup({}, {expose() {}}), template: descriptor.template.content};
+}
+
 test('Check-in stores the current team contribution on its challenge', async () => {
   const challenge = {_id: 'challenge-1', contributions: []};
   const teamContribution = {_id: 'contribution-1', challengeId: challenge._id, teamId: 'team-1', contributions: [{text: 'Unser Beitrag'}]};
@@ -155,4 +169,46 @@ test('Check-in lists completed challenges only when this team has contributed', 
   assert.equal(state.completedChallenges.value[0].teamContributionsLoaded, true);
   assert.deepEqual(state.completedChallenges.value[0].contributions, [teamContributions[0]]);
   assert.deepEqual(contributionRequests, [{teamId: 'team-1'}]);
+});
+
+test('Check-in dashboard counts this team\'s fulfilled, rejected and in-progress challenges', async () => {
+  let mounted;
+  const currentTime = Date.now();
+  const challenges = [
+    {_id: 'fulfilled'},
+    {_id: 'rejected'},
+    {_id: 'pending', schedule: {start: new Date(currentTime - 120_000), end: new Date(currentTime - 60_000)}},
+    {_id: 'active', schedule: {start: new Date(currentTime - 60_000), end: new Date(currentTime + 60_000)}},
+    {_id: 'expired', schedule: {start: new Date(currentTime - 120_000), end: new Date(currentTime - 60_000)}}
+  ];
+  const contributions = [
+    {challengeId: 'fulfilled', review: {accomplished: true}, contributions: [{text: 'Erfüllt'}]},
+    {challengeId: 'rejected', review: {accomplished: false}, contributions: [{text: 'Nicht erfüllt'}]},
+    {challengeId: 'pending', review: null, contributions: [{text: 'Noch offen'}]},
+    {challengeId: 'expired', review: null, contributions: []}
+  ];
+  const {state, template} = createChallengeDashboard({
+    axios: {get: async url => {
+      assert.equal(url, '/challenges/all/game-1');
+      return {data: challenges};
+    }},
+    computed,
+    onMounted: callback => { mounted = callback; },
+    ref,
+    useCheckInStore: () => ({team: {uuid: 'team-1'}}),
+    useChallengesStore: () => ({
+      gameId: 'game-1',
+      loadContributions: async filters => {
+        assert.deepEqual(filters, {teamId: 'team-1'});
+        return contributions;
+      }
+    })
+  });
+
+  await mounted();
+
+  assert.deepEqual(state.challengeCounts.value, {fulfilled: 1, notFulfilled: 1, inProgress: 2});
+  assert.match(template, /Erfüllt/);
+  assert.match(template, /Nicht erfüllt/);
+  assert.match(template, /In Bearbeitung/);
 });

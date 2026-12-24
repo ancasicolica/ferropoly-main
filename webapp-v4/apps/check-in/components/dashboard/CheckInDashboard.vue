@@ -8,8 +8,8 @@
   <div>
     <h1> {{ teamName }}</h1>
     <team-overview class="mb-2" />
-    <current-gps class="mb-2" />
     <challenge-on-dashboard class="mb-2" />
+    <current-gps class="mb-2" />
     <game-live-ticker />
   </div>
 </template>
