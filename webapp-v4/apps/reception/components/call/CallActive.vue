@@ -22,7 +22,7 @@
           @click="handleEndCall"
       />
     </h1>
-    <Tabs value="2">
+    <Tabs value="0">
       <TabList>
         <Tab value="0">Kaufen</Tab>
         <Tab value="1">Besitz</Tab>
