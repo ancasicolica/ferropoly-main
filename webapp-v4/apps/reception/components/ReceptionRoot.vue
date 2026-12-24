@@ -151,6 +151,7 @@ onMounted(() => {
         await travelLogStore.fetchLog(gameId);
         console.log('Init step 9');
         await challengesStore.fetchData(gameId);
+        await loadContributions();
         console.log('Init step 10');
         receptionSocket.initSocket({
           url:       staticData.socketUrl,

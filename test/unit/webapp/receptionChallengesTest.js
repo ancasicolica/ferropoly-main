@@ -126,6 +126,12 @@ test('Empfang lädt und aktualisiert Beiträge aller Challenges und meldet Fehle
   assert.equal(state.loading.value, false);
 });
 
+test('Empfang lädt Contributions vor dem Anzeigen des Dashboards', () => {
+  const root = readFileSync(path.join(__dirname, '../../../webapp-v4/apps/reception/components/ReceptionRoot.vue'), 'utf8');
+
+  assert.match(root, /await challengesStore\.fetchData\(gameId\);\s*await loadContributions\(\);/);
+});
+
 test('Beitragsdetails folgen Auswahl, Medien und Challenge-Wechsel', async () => {
   const contribution = {_id: 'one', teamId: 'team', contributions: [], reviewRequired: () => true};
   const store = ref({currentChallenge: {contributions: [contribution]}});

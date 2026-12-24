@@ -35,6 +35,13 @@ export const useChallengesStore = defineStore('Challenges', () => {
   });
 
   /**
+   * Returns the number of contributions that still require a review.
+   * @return {ComputedRef<number>}
+   */
+  const reviewsRequired = computed(() => challenges.value.reduce((count, challenge) => count +
+    (challenge.contributions || []).filter(contribution => contribution.reviewRequired()).length, 0));
+
+  /**
    * Fetches the data from the server
    * @param _gameId
    * @return {Promise<void>}
@@ -184,7 +191,6 @@ export const useChallengesStore = defineStore('Challenges', () => {
     return challengeTracker.isUnsaved(challenge);
   }
 
-
   /**
    * Saves the current challenge
    * @return {Promise<*|Challenge>}
@@ -239,6 +245,7 @@ export const useChallengesStore = defineStore('Challenges', () => {
     addNewChallenge,
     saveCurrentChallenge,
     deleteCurrentChallenge,
-    isChallengeUnsaved
+    isChallengeUnsaved,
+    reviewsRequired
   }
 })

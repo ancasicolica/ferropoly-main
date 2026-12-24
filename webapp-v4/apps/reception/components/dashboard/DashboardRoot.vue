@@ -25,6 +25,7 @@
       </div>
       <div class="basis-1/3">
         <ferropoly-clock />
+        <dashboard-challenges/>
       </div>
       <div class="basis-1/3">
         <game-log-card />
@@ -44,6 +45,7 @@ import {computed, onMounted} from 'vue';
 import {useReceptionStore} from '../../store/ReceptionStore';
 import FerropolyClock from './FerropolyClock.vue';
 import GameLogCard from './GameLogCard.vue';
+import DashboardChallenges from './DashboardChallenges.vue';
 
 const receptionStore = useReceptionStore();
 const downloadUrl    = computed(() => {
