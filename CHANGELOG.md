@@ -1,5 +1,7 @@
 # Changelog Ferropoly Spiel
 
+* Challenges: Anzahl zu bestätigender Meldungen in Menubar
+* Babel integriert für mehr Rückwärtskompatibilität
 * Dependency updates
 
 ## v4.3.0 24.12.26 Preview
