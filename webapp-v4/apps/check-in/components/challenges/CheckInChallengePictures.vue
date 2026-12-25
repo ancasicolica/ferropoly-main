@@ -7,22 +7,13 @@
   <div v-if="challenge.proof.picture || challenge.proof.video" class="challenge-picture-content">
     <div v-if="canContribute" class="challenge-picture-actions flex flex-col gap-2 mt-4">
       <template v-if="gameplayStore.gameActive">
-        <FileUpload v-if="challenge.proof.picture" mode="basic" accept="image/*" :pt="{input: {capture: 'environment'}}"
-                    :max-file-size="10000000" invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
-                    :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Foto aufnehmen" @select="uploadPicture($event, 'picture')">
-          <template #chooseicon><FontAwesomeIcon :icon="faCamera" /></template>
-        </FileUpload>
+        <ImageUploadInputs v-if="challenge.proof.picture"
+                           :disabled="!checkInUpload || checkInUpload.isUploading || checkInUpload.propertyDialogVisible"
+                           @select="uploadPicture($event, 'picture')" />
         <FileUpload v-if="challenge.proof.video" mode="basic" accept="video/mp4,video/quicktime,video/webm" :max-file-size="250000000"
                     invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
-                    :disabled="!checkInUpload || checkInUpload.isUploading"
+                    :disabled="!checkInUpload || checkInUpload.isUploading || checkInUpload.propertyDialogVisible"
                     auto custom-upload choose-label="Video auswählen (max. 250 MB)" @select="uploadPicture($event, 'video')" />
-        <FileUpload v-if="challenge.proof.picture" mode="basic" accept="image/*" :max-file-size="10000000"
-                    invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."
-                    :disabled="!checkInUpload || checkInUpload.isUploading"
-                    auto custom-upload choose-label="Bild auswählen" @select="uploadPicture($event, 'picture')">
-          <template #chooseicon><FontAwesomeIcon :icon="faImage" /></template>
-        </FileUpload>
         <p v-if="checkInUpload?.isUploading" role="status">
           {{ checkInUpload.retryStatus || 'Datei wird verarbeitet und hochgeladen...' }}
         </p>
@@ -55,8 +46,7 @@ import {computed, inject, ref} from 'vue';
 import FileUpload from 'primevue/fileupload';
 import Dialog from 'primevue/dialog';
 import {useToast} from 'primevue/usetoast';
-import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
-import {faCamera, faImage} from '@fortawesome/free-solid-svg-icons';
+import ImageUploadInputs from '../upload/ImageUploadInputs.vue';
 import {useGameplayStore} from '../../../../lib/store/GameplayStore';
 import {usePicBucketStore} from '../../../../lib/store/PicBucketStore';
 import PicturePreview from '../../../../lib/components/pictures/PicturePreview.vue';
@@ -79,6 +69,7 @@ const toast = useToast();
 const selectedPicture = ref(null);
 const challengePictures = computed(() => picBucketStore.pictures.filter(picture =>
   picture.challengeId && picture.challengeId === props.challenge._id));
+/** Validates the selected challenge proof file and forwards it to the shared upload queue. */
 const uploadPicture = (event, mediaType) => {
   if (!props.canContribute || !gameplayStore.gameActive) {
     return;

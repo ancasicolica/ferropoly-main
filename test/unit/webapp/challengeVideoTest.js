@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('challenge videos use their own content type throughout the upload', () => {
   assert.match(read('webapp-v4/apps/check-in/components/challenges/CheckInChallengePictures.vue'), /accept="video\/mp4,video\/quicktime,video\/webm"/);
-  assert.match(read('webapp-v4/apps/check-in/components/upload/CheckInUpload.vue'), /picture\.file\.type\.startsWith\('video\/'\)/);
+  assert.match(read('webapp-v4/apps/check-in/lib/prepareUploadMedia.js'), /file\.type && file\.type\.startsWith\('video\/'\)/);
   assert.match(read('webapp-v4/apps/check-in/lib/picUploader.js'), /contentType/);
   assert.match(read('main/lib/picBucket.js'), /video\/quicktime/);
   assert.match(read('common/models/picBucketModel.js'), /contentType:/);
@@ -24,7 +24,7 @@ test('challenge video uploads allow up to 250 MB', () => {
 test('all check-in file uploads show an oversized-file error in German', () => {
   const components = [
     read('webapp-v4/apps/check-in/components/challenges/CheckInChallengePictures.vue'),
-    read('webapp-v4/apps/check-in/components/upload/CheckInUpload.vue')
+    read('webapp-v4/apps/check-in/components/upload/ImageUploadInputs.vue')
   ];
   const expectedMessage = 'invalid-file-size-message="Datei {0} ist zu gross. Die maximale Dateigrösse beträgt {1}."';
 

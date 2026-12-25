@@ -4,7 +4,10 @@ const path = require('node:path');
 const test = require('node:test');
 
 const source = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/components/upload/CheckInUpload.vue'), 'utf8');
-const script = source.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm, '');
+const hookSource = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/lib/useCheckInUpload.js'), 'utf8');
+const dialogSource = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/components/upload/UploadPropertyDialog.vue'), 'utf8');
+const imageInputsSource = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/components/upload/ImageUploadInputs.vue'), 'utf8');
+const script = hookSource.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
 
 function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], online: true}) {
   const calls = [];
@@ -33,7 +36,6 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
     computed: fn => ({get value() { return fn(); }}),
     onMounted: callback => mounted.push(callback),
     onUnmounted() {},
-    defineExpose() {},
     useGameplayStore: () => ({gameActive: true}),
     useCheckInStore: () => ({gameId: 'game', team: {uuid: 'team'}}),
     useChallengesStore: () => ({
@@ -46,6 +48,9 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
     usePicBucketStore: () => ({fetchPictures: () => calls.push('refresh')}),
     usePropertyStore: () => ({properties: new Map()}),
     useToast: () => ({add: toast => toasts.push(toast)}),
+    prepareUploadMedia: async file => file.type?.startsWith('video/') ?
+      {largeBlob: file, thumbBlob: 'video thumbnail'} :
+      {largeBlob: 'image blob', thumbBlob: 'image thumbnail'},
     getAuthToken: async () => {
       calls.push('token');
       if (tokenFailures-- > 0) {
@@ -93,7 +98,7 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
       queueMicrotask(callback);
     }
   };
-  upload = new Function('deps', `const {${Object.keys(dependencies).join(',')}} = deps; ${script}\nreturn {performUpload, onFileSelect, uploadPendingPictures, isUploading, uploadSuccess, uploadedThumbnailUrl, retryStatus, pendingPictures, selectedProperty};`)(dependencies);
+  upload = new Function('deps', `const {${Object.keys(dependencies).join(',')}} = deps; ${script}\nreturn useCheckInUpload();`)(dependencies);
   return {...upload, calls, delays, toasts, statuses, state, events, mounted, announcements, uploadedFiles};
 }
 
@@ -104,6 +109,8 @@ test('offline challenge video is uploaded unchanged with its media type', async 
   const upload = createUpload({}, 0, state);
   const file = {type: 'video/quicktime', lastModified: 1};
   await upload.onFileSelect({files: [file]}, challenge._id, new Date(Date.now() + 60000).toISOString());
+  assert.equal(upload.propertyDialogVisible.value, false);
+  assert.equal(upload.pendingFile.value, null);
   state.online = true;
   await upload.uploadPendingPictures();
   assert.equal(upload.announcements[0].challengeId, 'challenge-1');
@@ -111,6 +118,79 @@ test('offline challenge video is uploaded unchanged with its media type', async 
   assert.equal(upload.uploadedFiles[0].blob, file);
   assert.equal(state.pictures.length, 0);
   assert.deepEqual(challenge.contributions, [teamContribution]);
+});
+
+test('asks for an optional property before saving a normal picture', async () => {
+  const queuedPicture = {id: 'queued', gameId: 'game', teamId: 'team', file: {type: 'image/jpeg'}};
+  const state = {pictures: [queuedPicture], online: true};
+  const upload = createUpload({}, 0, state);
+  const file = {type: 'image/jpeg', lastModified: 1};
+
+  await upload.onFileSelect({files: [file]});
+
+  assert.equal(upload.propertyDialogVisible.value, true);
+  assert.equal(upload.pendingFile.value, file);
+  assert.deepEqual(upload.state.pictures, [queuedPicture]);
+  assert.deepEqual(upload.calls, []);
+
+  await upload.uploadPendingPictures();
+  assert.deepEqual(upload.state.pictures, [queuedPicture]);
+  assert.deepEqual(upload.calls, []);
+});
+
+test('continues a normal picture with the selected property or without one', async () => {
+  for (const propertyId of ['property-one', null]) {
+    const upload = createUpload();
+    const file = {type: 'image/jpeg', lastModified: 1};
+
+    await upload.onFileSelect({files: [file]});
+    upload.selectedProperty.value = propertyId;
+    await Promise.all([upload.confirmPropertySelection(), upload.confirmPropertySelection()]);
+
+    assert.equal(upload.state.pictures.length, 0);
+    assert.equal(upload.propertyDialogVisible.value, false);
+    assert.equal(upload.selectedProperty.value, null);
+    assert.equal(upload.announcements[0].propertyId, propertyId);
+    assert.equal(upload.announcements.length, 1);
+    assert.equal(upload.uploadSuccess.value, true);
+  }
+});
+
+test('asks for a property again on the next picture instead of reusing the previous choice', async () => {
+  const upload = createUpload();
+  const firstFile = {type: 'image/jpeg', lastModified: 1};
+  const nextFile = {type: 'image/jpeg', lastModified: 2};
+
+  await upload.onFileSelect({files: [firstFile]});
+  upload.selectedProperty.value = 'property-one';
+  await upload.confirmPropertySelection();
+  await upload.onFileSelect({files: [nextFile]});
+
+  assert.equal(upload.propertyDialogVisible.value, true);
+  assert.equal(upload.pendingFile.value, nextFile);
+  assert.equal(upload.selectedProperty.value, null);
+  assert.equal(upload.state.pictures.length, 0);
+  assert.equal(upload.announcements.length, 1);
+  assert.equal(upload.announcements[0].propertyId, 'property-one');
+});
+
+test('renders the property selector only in a single-action PrimeVue dialog', () => {
+  assert.match(dialogSource, /header="Ort auswählen"[\s\S]*?Gehört das Bild zu einem Ort, das Du kaufen willst\?/);
+  assert.equal((dialogSource.match(/<Button\b/g) || []).length, 1);
+  assert.match(dialogSource, /:closable="false"/);
+  assert.match(dialogSource, /:close-on-escape="false"/);
+  assert.match(dialogSource, /:dismissable-mask="false"/);
+  assert.match(dialogSource, /id="property-select"/);
+  assert.equal((dialogSource.match(/id="property-select"/g) || []).length, 1);
+  assert.match(dialogSource, /label="weiter"/);
+  assert.doesNotMatch(source, /Ort auswählen \(empfohlen\)/);
+});
+
+test('shares the camera and image inputs between ordinary and challenge uploads', () => {
+  assert.match(source, /<ImageUploadInputs/);
+  assert.match(imageInputsSource, /choose-label="Foto aufnehmen"/);
+  assert.match(imageInputsSource, /choose-label="Bild auswählen"/);
+  assert.equal((imageInputsSource.match(/<FileUpload\b/g) || []).length, 2);
 });
 
 test('successful challenge media uploads refresh the challenge contributions in the store', async () => {
@@ -233,6 +313,7 @@ test('stores a camera picture offline and resumes it after returning online', as
 
   assert.equal(state.pictures.length, 1);
   assert.equal(state.pictures[0].propertyId, 'property-one');
+  assert.equal(upload.selectedProperty.value, null);
   assert.equal(state.pictures[0].lastModifiedDate, new Date(12345).toISOString());
   assert.equal(upload.pendingPictures.value.length, 1);
   assert.deepEqual(upload.calls, []);
@@ -293,6 +374,7 @@ test('rejects expired challenge selections and removes expired queued uploads', 
 test('keeps an image after exhausted retries for manual upload later', async () => {
   const state = {pictures: [], online: true};
   const upload = createUpload({large: 6}, 0, state);
+  upload.selectedProperty.value = 'property-one';
   await upload.onFileSelect({files: [{lastModified: 12345}]});
 
   assert.equal(state.pictures.length, 1);
@@ -319,6 +401,7 @@ test('only resumes pictures belonging to the current game and team', async () =>
 test('does not upload or claim a backup when local storage fails', async () => {
   const state = {pictures: [], online: true, failSave: true};
   const upload = createUpload({}, 0, state);
+  upload.selectedProperty.value = 'property-one';
 
   await upload.onFileSelect({files: [{lastModified: 12345}]});
 

@@ -54,7 +54,8 @@ test('media controls and proof labels follow separate picture and video flags', 
   assert.match(challenge, /v-if="challenge\.proof\.picture">Bild</);
   assert.match(challenge, /v-if="challenge\.proof\.video">Video</);
   assert.match(source, /v-if="challenge\.proof\.picture \|\| challenge\.proof\.video"/);
-  assert.equal((source.match(/v-if="challenge\.proof\.picture"/g) || []).length, 2);
+  assert.equal((source.match(/v-if="challenge\.proof\.picture"/g) || []).length, 1);
+  assert.match(source, /<ImageUploadInputs v-if="challenge\.proof\.picture"/);
   assert.match(source, /v-if="challenge\.proof\.video"/);
 });
 

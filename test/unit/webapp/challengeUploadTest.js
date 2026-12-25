@@ -9,13 +9,15 @@ const read = file => fs.readFileSync(path.join(base, file), 'utf8');
 test('challenge uploads use the persistent uploader and retain the challenge association', () => {
   const challenge = read('components/challenges/CheckInChallenge.vue');
   const pictures = read('components/challenges/CheckInChallengePictures.vue');
+  const imageInputs = read('components/upload/ImageUploadInputs.vue');
   const root = read('components/CheckInRoot.vue');
-  const upload = read('components/upload/CheckInUpload.vue');
+  const upload = read('lib/useCheckInUpload.js');
   const api = read('lib/picUploader.js');
 
-  assert.match(challenge, /<CheckInChallengePictures :challenge="challenge" :can-contribute="isWithinChallengePeriod"\s*\/>/);
+  assert.match(challenge, /<CheckInChallengePictures :challenge="challenge" :can-contribute="isWithinChallengePeriod && !isChallengeAccomplished"\s*\/>/);
   assert.match(pictures, /v-if="challenge\.proof\.picture/);
-  assert.match(pictures, /capture: 'environment'/);
+  assert.match(pictures, /<ImageUploadInputs/);
+  assert.match(imageInputs, /capture: 'environment'/);
   assert.match(pictures, /onFileSelect\(event, props\.challenge\._id, props\.challenge\.schedule\?\.end\)/);
   assert.match(root, /provide\('checkInUpload'/);
   assert.match(upload, /challengeId: picture\.challengeId/);
