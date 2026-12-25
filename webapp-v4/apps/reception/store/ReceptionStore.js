@@ -10,11 +10,12 @@ import {getAuthToken} from '../../../common/adapters/authToken';
 import {LOG_TYPE_FAIL, LOG_TYPE_INFO, LOG_TYPE_SUCCESS, ReceptionLogEntry} from '../lib/ReceptionLogEntry';
 import {get} from 'lodash';
 import {buildingStatus, formatPrice} from '../../../common/lib/formatters';
+import {useChallengesStore} from '../../../common/store/challengesStore';
 
 export const useReceptionStore = defineStore('Reception', {
   state:   () => ({
     gameId:            '',
-    menuBarElements:   [
+    menuBarItems:      [
       {label: 'Übersicht', route: 'dashboard'},
       {label: 'Anruf behandeln', route: 'call'},
       {label: 'Challenges', route: 'challenges'},
@@ -41,6 +42,20 @@ export const useReceptionStore = defineStore('Reception', {
     test: [12, 19, 3, 5, 2, 3]
   }),
   getters: {
+    /**
+     * Adds a badge to the Challenges menu item when reviews are required.
+     * @param state
+     * @return {*}
+     */
+    menuBarElements(state) {
+      const reviewsRequired = useChallengesStore().reviewsRequired;
+      return state.menuBarItems.map(item => {
+        if (item.route !== 'challenges' || reviewsRequired === 0) {
+          return item;
+        }
+        return {...item, badge: {value: reviewsRequired, severity: 'danger'}};
+      });
+    },
     callActive(state) {
       return state.activeCall.team !== null;
     }

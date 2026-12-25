@@ -47,6 +47,7 @@
     </div>
     <div v-else :class="{'challenges-viewport': $route.name === 'challenges'}">
       <menu-bar
+          class="reception-menu"
           :elements="receptionStore.menuBarElements"
           show-online-status
           :online="socketStore.connected"
@@ -189,6 +190,9 @@ function onChallengeContribution() {
 <style scoped lang="scss">
 .challenges-viewport { display: flex; flex-direction: column; height: 100dvh; }
 .challenges-content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.reception-menu :deep(.p-overlaybadge > .p-badge) {
+  scale: 0.75;
+}
 #confirm-icon {
   font-size: xxx-large;
 }
