@@ -57,12 +57,13 @@ function hasValidPosition(position) {
   }
   const latitude = Number(position.lat);
   const longitude = Number(position.lng);
-  return Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
+  return Number.isFinite(latitude) && latitude !== 0 && latitude >= -90 && latitude <= 90 &&
+      Number.isFinite(longitude) && longitude !== 0 && longitude >= -180 && longitude <= 180;
 }
 
 /** Returns the great-circle distance between the image and upload positions in kilometres. */
 function getGpsDistanceInKm(imagePosition, uploadPosition) {
-  if (!hasValidPosition(imagePosition) || !hasValidPosition(uploadPosition) || (Number(uploadPosition.lat) === 0 && Number(uploadPosition.lng) === 0)) {
+  if (!hasValidPosition(imagePosition) || !hasValidPosition(uploadPosition)) {
     return null;
   }
   const radians = degrees => degrees * Math.PI / 180;
@@ -85,4 +86,4 @@ function formatExifPosition(position) {
   return `${Math.abs(latitude).toFixed(5)}°${latitude < 0 ? 'S' : 'N'}, ${Math.abs(longitude).toFixed(5)}°${longitude < 0 ? 'W' : 'E'}`;
 }
 
-export {getLocationText, pictureTooOldWarningActive, getExifCaptureDateDifferenceMinutes, getGpsDistanceInKm, formatExifPosition}
+export {getLocationText, pictureTooOldWarningActive, getExifCaptureDateDifferenceMinutes, getGpsDistanceInKm, formatExifPosition, hasValidPosition}

@@ -22,7 +22,7 @@
               class="warning"
               :icon="faTriangleExclamation"
           />
-          Dieses Bild sollte überprüft werden: das Dateidatum liegt deutlich vor dem Upload-Datum.
+          Dieses Bild sollte überprüft werden: das Dateidatum und Aufnahme- oder Uploaddatum unterscheiden sich deutlich.
         </div>
       </compact-info>
       <compact-info
@@ -31,10 +31,13 @@
       >
         {{ formatDateTime(exifData.captureDate) }}
         <div v-if="captureDateDifferenceMinutes !== null">
-          Unterschied zum Dateidatum: {{ captureDateDifferenceMinutes }} Minuten
+          Unterschied zum Dateidatum: {{ formattedCaptureDateDifference }}
         </div>
       </compact-info>
-      <compact-info title="Position bei Upload (GPS)">
+      <compact-info
+          v-if="hasValidPosition(picture.position)"
+          title="Position bei Upload (GPS)"
+      >
         <a
             :href="mapUrl"
             target="_blank"
@@ -44,7 +47,7 @@
         </a>
       </compact-info>
       <compact-info
-          v-if="exifData?.position"
+          v-if="hasValidPosition(exifData?.position)"
           title="GPS Position des Bildes"
       >
         <a
@@ -124,7 +127,7 @@ import {faArrowUpRightFromSquare, faTriangleExclamation} from '@fortawesome/free
 import {usePicBucketStore} from '../../store/PicBucketStore';
 import {useToast} from 'primevue/usetoast';
 import Toast from 'primevue/toast';
-import {formatExifPosition, getExifCaptureDateDifferenceMinutes, getGpsDistanceInKm, getLocationText, pictureTooOldWarningActive} from '../../pictureLib';
+import {formatExifPosition, getExifCaptureDateDifferenceMinutes, getGpsDistanceInKm, getLocationText, hasValidPosition, pictureTooOldWarningActive} from '../../pictureLib';
 
 const props = defineProps({
   picture:  {
@@ -147,18 +150,41 @@ const assignedProperty = ref(null);
 const exifData = computed(() => props.readOnly ? null : props.picture?.exif || null);
 
 const mapUrl = computed(() => {
-  return `https://maps.google.com?q=${props.picture.position.lat},${props.picture.position.lng}`;
+  const position = props.picture?.position;
+  return hasValidPosition(position) ? `https://maps.google.com?q=${position.lat},${position.lng}` : '';
 });
 
 const imageMapUrl = computed(() => {
   const position = exifData.value?.position;
-  return position ? `https://maps.google.com?q=${position.lat},${position.lng}` : '';
+  return hasValidPosition(position) ? `https://maps.google.com?q=${position.lat},${position.lng}` : '';
 });
 
 const captureDateDifferenceMinutes = computed(() => getExifCaptureDateDifferenceMinutes(
   exifData.value?.captureDate,
   props.picture?.lastModifiedDate
 ));
+
+const formattedCaptureDateDifference = computed(() => {
+  const minutes = captureDateDifferenceMinutes.value;
+  if (minutes === null) {
+    return null;
+  }
+
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const remainingMinutes = minutes % 60;
+  const parts = [];
+
+  if (days > 0) {
+    parts.push(`${days} ${days === 1 ? 'Tag' : 'Tage'}`);
+  }
+  if (hours > 0) {
+    parts.push(`${hours} ${hours === 1 ? 'Stunde' : 'Stunden'}`);
+  }
+  parts.push(`${remainingMinutes} ${remainingMinutes === 1 ? 'Minute' : 'Minuten'}`);
+
+  return parts.join(', ');
+});
 
 const gpsDistanceInKm = computed(() => getGpsDistanceInKm(exifData.value?.position, props.picture?.position));
 
