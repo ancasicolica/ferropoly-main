@@ -15,14 +15,23 @@
       <compact-info title="Upload-Zeitpunkt">
         {{ formatDateTime(picture.timestamp) }}
       </compact-info>
-      <compact-info title="Aufnahmedatum">
+      <compact-info title="Dateidatum">
         {{ formatDateTime(picture.lastModifiedDate) }}
         <div v-if="oldPicWarningActive">
           <FontAwesomeIcon
               class="warning"
               :icon="faTriangleExclamation"
           />
-          Dieses Bild sollte überprüft werden: das Aufnahmedatum liegt deutlich vor dem Upload-Datum.
+          Dieses Bild sollte überprüft werden: das Dateidatum liegt deutlich vor dem Upload-Datum.
+        </div>
+      </compact-info>
+      <compact-info
+          v-if="exifData?.captureDate"
+          title="Aufnahmedatum"
+      >
+        {{ formatDateTime(exifData.captureDate) }}
+        <div v-if="captureDateDifferenceMinutes !== null">
+          Unterschied zum Dateidatum: {{ captureDateDifferenceMinutes }} Minuten
         </div>
       </compact-info>
       <compact-info title="Position bei Upload (GPS)">
@@ -33,6 +42,21 @@
           <FontAwesomeIcon :icon="faArrowUpRightFromSquare" />
           {{ formatPosition(picture.position) }}
         </a>
+      </compact-info>
+      <compact-info
+          v-if="exifData?.position"
+          title="GPS Position des Bildes"
+      >
+        <a
+            :href="imageMapUrl"
+            target="_blank"
+        >
+          <FontAwesomeIcon :icon="faArrowUpRightFromSquare" />
+          {{ formatExifPosition(exifData.position) }}
+        </a>
+        <div v-if="gpsDistanceInKm !== null">
+          Abweichung zum Upload: {{ gpsDistanceInKm.toFixed(2) }} km
+        </div>
       </compact-info>
       <compact-info
           v-if="address"
@@ -100,7 +124,7 @@ import {faArrowUpRightFromSquare, faTriangleExclamation} from '@fortawesome/free
 import {usePicBucketStore} from '../../store/PicBucketStore';
 import {useToast} from 'primevue/usetoast';
 import Toast from 'primevue/toast';
-import {getLocationText, pictureTooOldWarningActive} from '../../pictureLib';
+import {formatExifPosition, getExifCaptureDateDifferenceMinutes, getGpsDistanceInKm, getLocationText, pictureTooOldWarningActive} from '../../pictureLib';
 
 const props = defineProps({
   picture:  {
@@ -120,10 +144,23 @@ const toast = useToast();
 const propertyStore    = usePropertyStore();
 const picBucketStore   = usePicBucketStore();
 const assignedProperty = ref(null);
+const exifData = computed(() => props.readOnly ? null : props.picture?.exif || null);
 
 const mapUrl = computed(() => {
   return `https://maps.google.com?q=${props.picture.position.lat},${props.picture.position.lng}`;
 });
+
+const imageMapUrl = computed(() => {
+  const position = exifData.value?.position;
+  return position ? `https://maps.google.com?q=${position.lat},${position.lng}` : '';
+});
+
+const captureDateDifferenceMinutes = computed(() => getExifCaptureDateDifferenceMinutes(
+  exifData.value?.captureDate,
+  props.picture?.lastModifiedDate
+));
+
+const gpsDistanceInKm = computed(() => getGpsDistanceInKm(exifData.value?.position, props.picture?.position));
 
 const selectOptions = computed(() => {
   return [...propertyStore.properties.values()].sort((a, b) => a.searchText < b.searchText ? -1 : 1);

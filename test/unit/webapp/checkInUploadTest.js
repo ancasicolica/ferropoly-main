@@ -50,8 +50,8 @@ function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], o
     usePropertyStore: () => ({properties: new Map()}),
     useToast: () => ({add: toast => toasts.push(toast)}),
     prepareUploadMedia: async file => file.type?.startsWith('video/') ?
-      {largeBlob: file, thumbBlob: 'video thumbnail'} :
-      {largeBlob: 'image blob', thumbBlob: 'image thumbnail'},
+      {largeBlob: file, thumbBlob: 'video thumbnail', exif: null} :
+      {largeBlob: 'image blob', thumbBlob: 'image thumbnail', exif: file.exif || null},
     getAuthToken: async () => {
       calls.push('token');
       if (tokenFailures-- > 0) {
@@ -116,9 +116,27 @@ test('offline challenge video is uploaded unchanged with its media type', async 
   await upload.uploadPendingPictures();
   assert.equal(upload.announcements[0].challengeId, 'challenge-1');
   assert.equal(upload.announcements[0].contentType, 'video/quicktime');
+  assert.equal(upload.announcements[0].exif, null);
   assert.equal(upload.uploadedFiles[0].blob, file);
   assert.equal(state.pictures.length, 0);
   assert.deepEqual(challenge.contributions, [teamContribution]);
+});
+
+test('sends EXIF metadata from an offline queued image when it is replayed', async () => {
+  const state = {pictures: [], online: false};
+  const upload = createUpload({}, 0, state);
+  const exif = {captureDate: '2026-12-26T08:00:00.123Z', position: {lat: 46, lng: 7}};
+  const file = {type: 'image/jpeg', lastModified: 1, exif};
+
+  await upload.onFileSelect({files: [file]}, 'challenge-1', new Date(Date.now() + 60000).toISOString());
+  assert.equal(state.pictures[0].file, file);
+  assert.equal(upload.announcements.length, 0);
+
+  state.online = true;
+  await upload.uploadPendingPictures();
+
+  assert.deepEqual(upload.announcements[0].exif, exif);
+  assert.equal(state.pictures.length, 0);
 });
 
 test('uploads a challenge picture queued before the deadline and rejects new submissions after it', async () => {

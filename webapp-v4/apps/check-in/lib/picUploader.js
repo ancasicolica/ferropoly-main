@@ -21,6 +21,7 @@ function announcePicture(gameId, teamId, options, callback) {
     propertyId,
     challengeId: get(options, 'challengeId', undefined),
     contentType: get(options, 'contentType', 'image/jpeg'),
+    exif: get(options, 'exif', undefined),
     authToken,
     lastModifiedDate
   }).then(resp => {

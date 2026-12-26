@@ -163,7 +163,9 @@ class FerroSocket extends EventEmitter {
     // New pic received, inform admins
     picBucket.on('new', info => {
         this.emitToAdmins(info.gameId, 'pic', info);
-        this.emitToTeam(info.gameId, info.teamId, 'pic', info);
+        const teamInfo = info.toObject ? info.toObject() : {...info};
+        delete teamInfo.exif;
+        this.emitToTeam(info.gameId, info.teamId, 'pic', teamInfo);
       }
     );
   }
@@ -269,7 +271,13 @@ class FerroSocket extends EventEmitter {
    * @param data
    */
   emitToAdmins(gameId, channel, data) {
-    logger.debug(`${gameId}: ferroSockets.emitToAdmins @ ${channel}`, {gameId, channel, data});
+    const loggedData = data?.exif ? {
+      _id: data._id,
+      gameId: data.gameId,
+      teamId: data.teamId,
+      exif: '[redacted]'
+    } : data;
+    logger.debug(`${gameId}: ferroSockets.emitToAdmins @ ${channel}`, {gameId, channel, data: loggedData});
     if (this.sockets[gameId]) {
       this.sockets[gameId].forEach(function (socket) {
         if (socket.ferropoly.isAdmin) {

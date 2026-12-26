@@ -1,4 +1,5 @@
 import piexif from 'piexifjs';
+import {DateTime} from 'luxon';
 
 /**
  * Prepares images and videos for the ferropoly-main check-in upload queue.
@@ -35,32 +36,114 @@ const registerExifTimeZoneTag = () => {
   }
 };
 
-/** Encodes only the capture time, its time zone and GPS fields from the source image. */
-const getPreservedExif = dataURL => {
+/** Converts an EXIF GPS rational value to a decimal number. */
+const rationalToNumber = value => {
+  if (!Array.isArray(value) || value.length !== 2) {
+    return null;
+  }
+  const numerator = Number(value[0]);
+  const denominator = Number(value[1]);
+  if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator === 0) {
+    return null;
+  }
+  return numerator / denominator;
+};
+
+/** Converts EXIF degrees, minutes and seconds to signed decimal coordinates. */
+const readGpsCoordinate = (values, reference, positiveReference, negativeReference, maximum) => {
+  if (!Array.isArray(values) || values.length !== 3 || ![positiveReference, negativeReference].includes(reference)) {
+    return null;
+  }
+  const [degrees, minutes, seconds] = values.map(rationalToNumber);
+  if ([degrees, minutes, seconds].some(value => value === null) || degrees < 0 || minutes < 0 || minutes >= 60 || seconds < 0 || seconds >= 60) {
+    return null;
+  }
+  const coordinate = degrees + minutes / 60 + seconds / 3600;
+  if (coordinate > maximum) {
+    return null;
+  }
+  return reference === negativeReference ? -coordinate : coordinate;
+};
+
+/** Reads the EXIF capture timestamp using its offset or Swiss local time. */
+const readCaptureDate = exif => {
+  const rawDate = exif[piexif.ExifIFD.DateTimeOriginal];
+  if (typeof rawDate !== 'string') {
+    return null;
+  }
+
+  const date = DateTime.fromFormat(rawDate, 'yyyy:LL:dd HH:mm:ss', {zone: 'Europe/Zurich'});
+  if (!date.isValid) {
+    return null;
+  }
+
+  const rawSubseconds = exif[piexif.ExifIFD.SubSecTimeOriginal];
+  const subseconds = typeof rawSubseconds === 'string' ? rawSubseconds.match(/^\d+/)?.[0] : null;
+  const withSubseconds = subseconds ? date.set({millisecond: Number(subseconds.slice(0, 3).padEnd(3, '0'))}) : date;
+  const offset = exif[piexif.ExifIFD.OffsetTimeOriginal];
+  if (typeof offset === 'string' && /^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(offset)) {
+    const isoDate = `${withSubseconds.toFormat('yyyy-MM-dd\'T\'HH:mm:ss.SSS')}${offset}`;
+    const zonedDate = DateTime.fromISO(isoDate, {setZone: true});
+    if (zonedDate.isValid) {
+      return zonedDate.toUTC().toISO();
+    }
+  }
+  return withSubseconds.toUTC().toISO();
+};
+
+/** Preserves selected EXIF fields and extracts reception metadata from the source image. */
+const getExifForUpload = dataURL => {
   try {
     registerExifTimeZoneTag();
     const sourceExif = piexif.load(dataURL);
     const exif = {
       '0th': {},
       Exif: {},
-      GPS: {...sourceExif.GPS},
+      GPS: {...(sourceExif.GPS || {})},
       Interop: {},
       '1st': {},
       thumbnail: null
     };
+    const sourceExifFields = sourceExif.Exif || {};
     [piexif.ExifIFD.DateTimeOriginal, piexif.ExifIFD.SubSecTimeOriginal, piexif.ExifIFD.OffsetTimeOriginal].forEach(tag => {
-      if (sourceExif.Exif[tag] !== undefined) {
-        exif.Exif[tag] = sourceExif.Exif[tag];
+      if (sourceExifFields[tag] !== undefined) {
+        exif.Exif[tag] = sourceExifFields[tag];
       }
     });
 
     if (!Object.keys(exif.Exif).length && !Object.keys(exif.GPS).length) {
-      return null;
+      return {preservedExif: null, metadata: null};
     }
-    return piexif.dump(exif);
+
+    const captureDate = readCaptureDate(sourceExifFields);
+    const latitude = readGpsCoordinate(
+        sourceExif.GPS?.[piexif.GPSIFD.GPSLatitude],
+        sourceExif.GPS?.[piexif.GPSIFD.GPSLatitudeRef],
+        'N',
+        'S',
+        90
+    );
+    const longitude = readGpsCoordinate(
+        sourceExif.GPS?.[piexif.GPSIFD.GPSLongitude],
+        sourceExif.GPS?.[piexif.GPSIFD.GPSLongitudeRef],
+        'E',
+        'W',
+        180
+    );
+    const position = latitude === null || longitude === null ? null : {lat: latitude, lng: longitude};
+    const metadata = captureDate || position ? {captureDate, position} : null;
+
+    let preservedExif = null;
+    try {
+      preservedExif = piexif.dump(exif);
+    }
+    catch {
+      // The upload metadata can still be useful even when EXIF cannot be re-encoded.
+    }
+    return {preservedExif, metadata};
   }
   catch {
-    return null;
+    return {preservedExif: null, metadata: null};
   }
 };
 
@@ -145,12 +228,12 @@ const processImage = (dataURL, options) => new Promise((resolve, reject) => {
 export const prepareUploadMedia = async file => {
   const isVideo = file.type && file.type.startsWith('video/');
   if (isVideo) {
-    return {largeBlob: file, thumbBlob: await createVideoThumbnail()};
+    return {largeBlob: file, thumbBlob: await createVideoThumbnail(), exif: null};
   }
 
   const dataURL = await readAsDataURL(file);
-  const exif = getPreservedExif(dataURL);
-  const largeBlob = await processImage(dataURL, {thumbnail: false, exif});
+  const {preservedExif, metadata} = getExifForUpload(dataURL);
+  const largeBlob = await processImage(dataURL, {thumbnail: false, exif: preservedExif});
   const thumbBlob = await processImage(dataURL, {thumbnail: true});
-  return {largeBlob, thumbBlob};
+  return {largeBlob, thumbBlob, exif: metadata};
 };

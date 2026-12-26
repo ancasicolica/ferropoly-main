@@ -10,16 +10,32 @@ let lookupError;
 let accessError;
 let uploadError;
 let contributionError;
+let adminRights = true;
+const picBucket = {
+  announceUpload: async (...args) => {
+    calls.push(['upload', ...args]);
+    if (uploadError) throw uploadError;
+    return {id: 'media-id'};
+  },
+  confirmUpload: async id => ({toObject: () => ({_id: id, exif: {position: {lat: 46, lng: 7}}})}),
+  list: async (...args) => {
+    calls.push(['list', ...args]);
+    return [{_id: 'picture', ...(args[1].includeExif ? {exif: {position: {lat: 46, lng: 7}}} : {})}];
+  }
+};
 SandboxedModule.require(path.join(__dirname, '../../../main/routes/picBucketRoute'), {
   requires: {
-    express: {Router: () => ({post: (route, handler) => handlers[route] = handler, get: () => {}})},
+    express: {Router: () => ({
+      post: (route, handler) => handlers[route] = handler,
+      get: (route, handler) => handlers[`GET ${route}`] = handler
+    })},
     lodash: require('lodash'),
-    '../lib/accessor': {verifyPlayer: async () => { if (accessError) throw accessError; }},
-    '../lib/picBucket': () => ({announceUpload: async (...args) => {
-      calls.push(['upload', ...args]);
-      if (uploadError) throw uploadError;
-      return {id: 'media-id'};
-    }}),
+    '../lib/accessor': {
+      admin: 2,
+      verify: async user => ({hasAdminRights: user === 'admin' && adminRights}),
+      verifyPlayer: async () => { if (accessError) throw accessError; }
+    },
+    '../lib/picBucket': () => picBucket,
     '../settings': {picBucket: {}},
     '../../common/lib/logger': {getLogger: () => ({info: () => {}, error: () => {}})},
     '../../common/models/challengeModel': {getChallenge: async (gameId, challengeId) => {
@@ -36,11 +52,18 @@ SandboxedModule.require(path.join(__dirname, '../../../main/routes/picBucketRout
 });
 
 function request(body, session = {authToken: 'token', passport: {user: 'player'}}) {
+  return invoke(handlers['/announce/:gameId/:teamId'], {
+    params: {gameId: 'game', teamId: 'team'},
+    session,
+    body: {authToken: 'token', ...body}
+  });
+}
+
+function invoke(handler, request) {
   return new Promise(resolve => {
     const res = {statusCode: 200, status(code) { this.statusCode = code; return this; },
       send(data) { resolve({status: this.statusCode, data}); return this; }};
-    handlers['/announce/:gameId/:teamId']({params: {gameId: 'game', teamId: 'team'}, session,
-      body: {authToken: 'token', ...body}}, res);
+    handler(request, res);
   });
 }
 
@@ -48,6 +71,7 @@ test.beforeEach(() => {
   calls.length = 0;
   challenges = [];
   lookupError = accessError = uploadError = contributionError = undefined;
+  adminRights = true;
 });
 
 test('Challenge media requires the matching proof flag', async () => {
@@ -79,13 +103,48 @@ test('rejects missing, foreign, and operator-injected challenges before creating
 });
 
 test('ordinary image uploads remain unchanged and unsupported types are rejected', async () => {
-  assert.equal((await request({propertyId: 'property'})).status, 200);
+  const exif = {captureDate: '2026-12-26T08:00:00.000Z', position: {lat: 46, lng: 7}};
+  assert.equal((await request({propertyId: 'property', exif})).status, 200);
+  assert.deepEqual(calls.find(call => call[0] === 'upload')[3].exif, exif);
   assert.equal(calls.some(c => c[0] === 'lookup' || c[0] === 'contribution'), false);
   for (const contentType of ['video/mp4', 'image/png', {}, 'image/jpeg; charset=utf-8']) {
     calls.length = 0;
     assert.equal((await request({contentType})).status, 400);
     assert.equal(calls.length, 0);
   }
+});
+
+test('only admin game-list responses request EXIF and team confirmation responses omit it', async () => {
+  const adminList = await invoke(handlers['GET /:gameId'], {
+    params: {gameId: 'game'},
+    session: {passport: {user: 'admin'}}
+  });
+  assert.equal(calls.at(-1)[0], 'list');
+  assert.equal(calls.at(-1)[1], 'game');
+  assert.equal(calls.at(-1)[2].includeExif, true);
+  assert.ok(adminList.data[0].exif);
+
+  adminRights = false;
+  const publicList = await invoke(handlers['GET /:gameId'], {
+    params: {gameId: 'game'},
+    session: {passport: {user: 'player'}}
+  });
+  assert.equal(calls.at(-1)[0], 'list');
+  assert.equal(calls.at(-1)[1], 'game');
+  assert.equal(calls.at(-1)[2].includeExif, false);
+  assert.equal(publicList.data[0].exif, undefined);
+
+  const teamList = await invoke(handlers['GET /:gameId/:teamId'], {
+    params: {gameId: 'game', teamId: 'team'},
+    session: {passport: {user: 'player'}}
+  });
+  assert.equal(calls.at(-1)[0], 'list');
+  assert.equal(calls.at(-1)[1], 'game');
+  assert.deepEqual({...calls.at(-1)[2]}, {teamId: 'team', uploaded: true});
+  assert.equal(teamList.data[0].exif, undefined);
+
+  const confirmation = await invoke(handlers['/confirm/:id'], {params: {id: 'picture'}, body: {}});
+  assert.equal(confirmation.data.exif, undefined);
 });
 
 test('authentication, access and backend errors do not create an upload or contribution prematurely', async () => {

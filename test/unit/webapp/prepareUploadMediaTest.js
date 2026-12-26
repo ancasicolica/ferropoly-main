@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const piexif = require('piexifjs');
+const {DateTime} = require('luxon');
 
 const source = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/lib/prepareUploadMedia.js'), 'utf8');
 const script = source.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
@@ -39,7 +40,7 @@ function createMediaPreparer(sourceDataURL) {
       return canvas;
     }
   };
-  const prepareUploadMedia = new Function('piexif', 'FileReader', 'Image', 'document', `${script}\nreturn prepareUploadMedia;`)(piexif, TestFileReader, TestImage, document);
+  const prepareUploadMedia = new Function('piexif', 'DateTime', 'FileReader', 'Image', 'document', `${script}\nreturn prepareUploadMedia;`)(piexif, DateTime, TestFileReader, TestImage, document);
   return {file, canvasSizes, prepareUploadMedia};
 }
 
@@ -75,7 +76,7 @@ test('preserves capture time, time zone and GPS in the resized main image only',
   delete piexif.TAGS.Exif[offsetTimeOriginalTag];
   const {file, canvasSizes, prepareUploadMedia} = createMediaPreparer(original);
 
-  const {largeBlob, thumbBlob} = await prepareUploadMedia(file);
+  const {largeBlob, thumbBlob, exif} = await prepareUploadMedia(file);
   const mainExif = piexif.load(await blobToDataURL(largeBlob));
   const thumbnailExif = piexif.load(await blobToDataURL(thumbBlob));
 
@@ -83,6 +84,10 @@ test('preserves capture time, time zone and GPS in the resized main image only',
   assert.equal(mainExif.Exif[piexif.ExifIFD.SubSecTimeOriginal], '123');
   assert.equal(mainExif.Exif[offsetTimeOriginalTag], '+01:00');
   assert.deepEqual(mainExif.GPS, sourceExif.GPS);
+  assert.deepEqual(exif, {
+    captureDate: '2026-12-26T08:00:00.123Z',
+    position: {lat: 46, lng: 7}
+  });
   assert.equal(mainExif['0th'][piexif.ImageIFD.Orientation], undefined);
   assert.deepEqual(thumbnailExif.Exif, {});
   assert.deepEqual(thumbnailExif.GPS, {});
@@ -91,18 +96,44 @@ test('preserves capture time, time zone and GPS in the resized main image only',
 
 test('leaves the canvas JPEG unchanged when the source has no EXIF metadata', async () => {
   const {file, prepareUploadMedia} = createMediaPreparer(cleanJpeg);
-  const {largeBlob} = await prepareUploadMedia(file);
+  const {largeBlob, exif} = await prepareUploadMedia(file);
 
   assert.deepEqual(Buffer.from(await largeBlob.arrayBuffer()), jpegBytes);
   assert.deepEqual(piexif.load(await blobToDataURL(largeBlob)).Exif, {});
+  assert.equal(exif, null);
 });
 
 test('leaves the canvas JPEG unchanged when the source EXIF data is malformed', async () => {
   const malformedExif = piexif.insert('Exif\u0000\u0000broken', cleanJpeg);
   assert.throws(() => piexif.load(malformedExif));
   const {file, prepareUploadMedia} = createMediaPreparer(malformedExif);
-  const {largeBlob} = await prepareUploadMedia(file);
+  const {largeBlob, exif} = await prepareUploadMedia(file);
 
   assert.deepEqual(Buffer.from(await largeBlob.arrayBuffer()), jpegBytes);
   assert.deepEqual(piexif.load(await blobToDataURL(largeBlob)).Exif, {});
+  assert.equal(exif, null);
+});
+
+test('still extracts valid reception metadata when EXIF cannot be re-encoded', async () => {
+  const sourceExif = {
+    '0th': {},
+    Exif: {[piexif.ExifIFD.DateTimeOriginal]: '2026:12:26 09:00:00'},
+    GPS: {},
+    Interop: {},
+    '1st': {},
+    thumbnail: null
+  };
+  const original = piexif.insert(piexif.dump(sourceExif), cleanJpeg);
+  const originalDump = piexif.dump;
+  piexif.dump = () => { throw new Error('EXIF write failed'); };
+  try {
+    const {file, prepareUploadMedia} = createMediaPreparer(original);
+    const {largeBlob, exif} = await prepareUploadMedia(file);
+
+    assert.deepEqual(Buffer.from(await largeBlob.arrayBuffer()), jpegBytes);
+    assert.deepEqual(exif, {captureDate: '2026-12-26T08:00:00.000Z', position: null});
+  }
+  finally {
+    piexif.dump = originalDump;
+  }
 });

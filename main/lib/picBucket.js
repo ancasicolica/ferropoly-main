@@ -12,6 +12,7 @@ const _              = require('lodash');
 const {Storage}      = require('@google-cloud/storage');
 const {v4: uuidv4}   = require('uuid');
 const picBucketModel = require('../../common/models/picBucketModel');
+const {normalizeUploadedPictureExif} = require('./pictureExif');
 const axios          = require('axios').default;
 const EventEmitter   = require('node:events');
 const storage        = new Storage();
@@ -87,6 +88,10 @@ class PicBucket extends EventEmitter {
     pic.challengeId      = _.get(options, 'challengeId', undefined);
     pic.user             = _.get(options, 'user', 'unbekannt');
     pic.lastModifiedDate = _.get(options, 'lastModifiedDate', undefined);
+    const exif = contentType === 'image/jpeg' ? normalizeUploadedPictureExif(_.get(options, 'exif')) : undefined;
+    if (exif) {
+      pic.exif = exif;
+    }
     pic.position         = {
       lat:      Number(_.get(options, 'position.lat', '0')),
       lng:      Number(_.get(options, 'position.lng', '0')),
@@ -118,7 +123,7 @@ class PicBucket extends EventEmitter {
     options  = options || {};
 
     const doGeolocationApiCall = _.get(options, 'doGeolocationApiCall', true);
-    const entry                = await picBucketModel.findPicById({_id: id});
+    const entry                = await picBucketModel.findPicById(id, {includeExif: true});
     if (!entry) {
       return logger.info(`Pic with ${id} not found!`);
     }
@@ -178,7 +183,7 @@ class PicBucket extends EventEmitter {
       filter.uploaded = uploaded;
     }
 
-    const docs = await picBucketModel.findPicsByFilter(filter);
+    const docs = await picBucketModel.findPicsByFilter(filter, {includeExif: _.get(options, 'includeExif', false) === true});
 
     if (docs) {
       logger.info(`${gameId}: got ${_.get(docs, 'length', -1)} pics in picBucket`, {gameId, filter});
@@ -187,6 +192,7 @@ class PicBucket extends EventEmitter {
     }
     return docs;
   }
+
 
   /**
    * Deletes the pics in the DB ONLY. The pics on the server will be cleaned

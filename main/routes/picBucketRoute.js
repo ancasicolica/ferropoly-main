@@ -25,6 +25,7 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
   const contentType      = req.body.contentType || 'image/jpeg';
   const message          = req.body.message;
   const position         = req.body.position;
+  const exif             = req.body.exif;
   const lastModifiedDate = req.body.lastModifiedDate;
   const user             = _.get(req.session, 'passport.user', 'nobody');
 
@@ -62,6 +63,7 @@ router.post('/announce/:gameId/:teamId', (req, res) => {
         message,
         user,
         position,
+        exif,
         lastModifiedDate,
         challengeId,
         contentType
@@ -93,7 +95,9 @@ router.post('/confirm/:id', (req, res) => {
       if (!doc) {
         return res.status(404).send({message: 'not found'});
       }
-      res.send(doc);
+      const responseDoc = doc.toObject ? doc.toObject() : {...doc};
+      delete responseDoc.exif;
+      res.send(responseDoc);
     })
     .catch(err => {
       return res.status(500).send({message: err.message});
@@ -130,7 +134,6 @@ router.post('/hide/:id', (req, res) => {
     })
 });
 
-
 /**
  * Returns ALL images for a game, for admins only during the game, afterwards public (done in accessor)
  */
@@ -138,8 +141,8 @@ router.get('/:gameId', (req, res) => {
   const gameId = req.params.gameId;
   const user   = _.get(req.session, 'passport.user', 'nobody');
   accessor.verify(user, gameId, accessor.admin)
-    .then(() => {
-      picBucket.list(gameId, {uploaded: true})
+    .then(rights => {
+      picBucket.list(gameId, {uploaded: true, includeExif: rights?.hasAdminRights === true})
         .then(list => {
           res.send(list);
         })

@@ -160,8 +160,8 @@ export const useCheckInUpload = () => {
   /** Processes a queued picture and removes it only after a successful upload. */
   const uploadPendingPicture = async picture => {
     try {
-      const {largeBlob, thumbBlob} = await prepareUploadMedia(picture.file);
-      const success = await performUpload(largeBlob, thumbBlob, picture.lastModifiedDate, picture);
+      const {largeBlob, thumbBlob, exif} = await prepareUploadMedia(picture.file);
+      const success = await performUpload(largeBlob, thumbBlob, picture.lastModifiedDate, picture, exif);
       if (success) {
         await removePendingPicture(picture.id);
         await loadPendingPictures();
@@ -272,7 +272,7 @@ export const useCheckInUpload = () => {
   };
 
   /** Runs the authenticated announcement, media upload and confirmation steps. */
-  const performUpload = async (largeBlob, thumbBlob, lastModifiedDate, picture = {}) => {
+  const performUpload = async (largeBlob, thumbBlob, lastModifiedDate, picture = {}, exif = null) => {
     const gameId = picture.gameId || checkInStore.gameId;
     const teamId = picture.teamId || checkInStore.team.uuid;
     uploadSuccess.value = false;
@@ -287,7 +287,8 @@ export const useCheckInUpload = () => {
           propertyId: picture.propertyId !== undefined ? picture.propertyId : selectedProperty.value,
           challengeId: picture.challengeId,
           contentType: largeBlob.type || 'image/jpeg',
-          position: picture.position
+          position: picture.position,
+          exif
         }, callback);
       });
 
