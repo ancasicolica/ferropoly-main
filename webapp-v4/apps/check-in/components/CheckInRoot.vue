@@ -117,6 +117,14 @@ onMounted(() => {
         console.log('Init step 9');
         checkInStore.team = staticData.team;
         await challengesStore.fetchCurrentChallenges(gameId);
+        if (staticData?.team?.uuid) {
+          try {
+            await challengesStore.loadContributions({teamId: staticData.team.uuid});
+          }
+          catch (err) {
+            console.error('Challenge contributions could not be loaded', err);
+          }
+        }
         console.log('Init step 10');
         receptionSocket.initSocket({
           url:       staticData.socketUrl,
@@ -148,6 +156,7 @@ function onBuildingAllowed() {
   })
 }
 
+/** Handles challenge lifecycle notifications received from the game socket. */
 function onChallenges(info) {
   if (info.type === CHALLENGE_START) {
     toast.add({
@@ -158,21 +167,33 @@ function onChallenges(info) {
     });
     challengesStore.addChallenge(new Challenge(info.challenge));
   } else if (info.type === CHALLENGE_HALF_TIME) {
-    toast.add({
-      severity: 'info',
-      summary:  'Challenge Halbzeit',
-      detail:   `Die Halbe Zeit für die Challenge "${info.challenge?.title}" ist um, verpasse deinen Beitrag nicht!`,
-      life:     5000
-    });
+    if (!hasTeamContribution(info.challenge?._id)) {
+      toast.add({
+        severity: 'info',
+        summary:  'Challenge Halbzeit',
+        detail:   `Bei der Challenge "${info.challenge?.title}", verpasse deinen Beitrag nicht!`,
+        life:     5000
+      });
+    }
   } else if (info.type === CHALLENGE_END) {
-    toast.add({
-      severity: 'info',
-      summary:  'Challenge beendet',
-      detail:   `Die aktuelle Challenge ist beendet.`,
-      life:     5000
-    });
+    if (!hasTeamContribution(info.challenge?._id)) {
+      toast.add({
+        severity: 'info',
+        summary:  'Challenge beendet',
+        detail:   `Die Challenge "${info.challenge?.title}" ist beendet.`,
+        life:     5000
+      });
+    }
     challengesStore.cleanChallenges();
   }
+}
+
+/** Checks whether the current team's contribution is stored for a challenge. */
+function hasTeamContribution(challengeId) {
+  const teamId = checkInStore.team?.uuid;
+  const challenge = challengesStore.challenges.find(item => item._id === challengeId);
+  return Boolean(teamId && challenge?.contributions?.some(contribution =>
+    contribution.teamId === teamId && contribution.contributions?.length > 0));
 }
 
 async function onChallengeReview(info) {

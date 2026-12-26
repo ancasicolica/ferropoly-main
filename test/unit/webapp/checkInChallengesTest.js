@@ -67,6 +67,146 @@ function createChallengeDashboard(dependencies) {
   return {state: component.setup({}, {expose() {}}), template: descriptor.template.content};
 }
 
+/** Compiles the check-in root component and exposes its setup state for assertions. */
+function createCheckInRoot(dependencies) {
+  const filename = path.join(__dirname, '../../../webapp-v4/apps/check-in/components/CheckInRoot.vue');
+  const {descriptor, errors} = parse(readFileSync(filename, 'utf8'), {filename});
+  assert.deepEqual(errors, []);
+  const script = compileScript(descriptor, {id: 'check-in-root'});
+  const code = script.content.replace(/^import .*;?$/gm, '').replace('export default', 'return');
+  const component = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
+  return component.setup({}, {expose() {}});
+}
+
+function createCheckInRootDependencies({challenges = [], contributions = [], toastMessages = [], onMounted = () => {}, onCleanChallenges = () => {}} = {}) {
+  const store = {
+    challenges,
+    addChallenge() {},
+    cleanChallenges: onCleanChallenges,
+    fetchCurrentChallenges: async () => {},
+    loadContributions: async () => contributions
+  };
+
+  return {
+    MenuBar: {},
+    ProgressSpinner: {},
+    CheckInUpload: {},
+    onMounted,
+    provide() {},
+    ref: value => ({value}),
+    useCheckInStore: () => ({team: {uuid: 'team-1'}}),
+    get: (object, key, fallback) => object?.[key] ?? fallback,
+    last: values => values.at(-1),
+    split: value => value.split('/'),
+    window: {location: {pathname: '/check-in/game-1'}},
+    DateTime: {now: () => ({diff: () => ({as: () => 0})})},
+    getReceptionSocket: () => ({}),
+    useTeamsStore: () => ({}),
+    usePropertyStore: () => ({}),
+    useGameplayStore: () => ({}),
+    useTeamAccountStore: () => ({}),
+    usePicBucketStore: () => ({}),
+    useRulesStore: () => ({}),
+    useCronJobStore: () => ({}),
+    useTravelLogStore: () => ({}),
+    useSocketStore: () => ({}),
+    useGeoLocationStore: () => ({}),
+    geograph: {},
+    Toast: {},
+    useToast: () => ({add: message => toastMessages.push(message)}),
+    useChallengesStore: () => store,
+    CHALLENGE_START: 'challenge-start',
+    CHALLENGE_HALF_TIME: 'challenge-half-time',
+    CHALLENGE_END: 'challenge-end',
+    Challenge: class {},
+    formatPrice: () => '',
+    console: {log() {}, error() {}},
+    store
+  };
+}
+
+test('check-in half-time and end notifications depend only on this team contribution to that challenge', () => {
+  const toastMessages = [];
+  let cleanCount = 0;
+  const teamContribution = {teamId: 'team-1', contributions: [{text: 'Einreichung'}]};
+  const otherChallenge = {_id: 'other-challenge', contributions: [teamContribution]};
+  const targetChallenge = {_id: 'target-challenge', contributions: [teamContribution]};
+  const dependencies = createCheckInRootDependencies({
+    challenges: [otherChallenge, targetChallenge],
+    toastMessages,
+    onCleanChallenges: () => { cleanCount++; }
+  });
+  const state = createCheckInRoot(dependencies);
+
+  state.onChallenges({type: 'challenge-half-time', challenge: {_id: targetChallenge._id, title: 'Target'}});
+  assert.equal(toastMessages.length, 0);
+
+  targetChallenge.contributions = [{teamId: 'team-2', contributions: [{text: 'Fremder Beitrag'}]}];
+  state.onChallenges({type: 'challenge-half-time', challenge: {_id: targetChallenge._id, title: 'Target'}});
+  state.onChallenges({type: 'challenge-end', challenge: {_id: targetChallenge._id, title: 'Target'}});
+  assert.equal(toastMessages.length, 2);
+
+  targetChallenge.contributions = [{teamId: 'team-1', contributions: []}];
+  state.onChallenges({type: 'challenge-end', challenge: {_id: targetChallenge._id, title: 'Target'}});
+  assert.equal(toastMessages.length, 3);
+
+  targetChallenge.contributions = [teamContribution];
+  state.onChallenges({type: 'challenge-end', challenge: {_id: targetChallenge._id, title: 'Target'}});
+  assert.equal(toastMessages.length, 3);
+  assert.equal(cleanCount, 3);
+});
+
+test('check-in loads team contributions before connecting and continues if loading fails', async () => {
+  let mounted;
+  const calls = [];
+  const staticData = {
+    teams: [], gameplay: {}, rules: {}, pricelist: [],
+    team: {uuid: 'team-1'}, socketUrl: 'socket', authToken: {id: 'token'}
+  };
+  const dependencies = createCheckInRootDependencies({onMounted: callback => { mounted = callback; }});
+  dependencies.useCheckInStore = () => ({
+    team: null,
+    fetchStaticData: async gameId => {
+      assert.equal(gameId, 'game-1');
+      return staticData;
+    }
+  });
+  dependencies.useChallengesStore = () => ({
+    challenges: [],
+    addChallenge() {},
+    cleanChallenges() {},
+    fetchCurrentChallenges: async gameId => calls.push(['fetch', gameId]),
+    loadContributions: async filters => {
+      calls.push(['contributions', filters]);
+      throw new Error('offline');
+    }
+  });
+  dependencies.useTeamsStore = () => ({setTeams() {}});
+  dependencies.useGameplayStore = () => ({init() {}});
+  dependencies.useRulesStore = () => ({setRules() {}});
+  dependencies.usePropertyStore = () => ({init: async () => {}, update: async () => {}});
+  dependencies.useTeamAccountStore = () => ({loadTeamAccountEntries: async () => {}});
+  dependencies.usePicBucketStore = () => ({fetchPictures: async () => {}});
+  dependencies.useGeoLocationStore = () => ({init() {}});
+  dependencies.useCronJobStore = () => ({fetch: async () => {}});
+  dependencies.useTravelLogStore = () => ({fetchLog: async () => {}});
+  dependencies.geograph = {on() {}};
+  dependencies.getReceptionSocket = () => ({
+    initSocket: () => calls.push(['socket']),
+    socket: {on() {}}
+  });
+
+  createCheckInRoot(dependencies);
+  mounted();
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.deepEqual(calls, [
+    ['fetch', 'game-1'],
+    ['contributions', {teamId: 'team-1'}],
+    ['socket']
+  ]);
+});
+
 test('Check-in stores the current team contribution on its challenge', async () => {
   const challenge = {_id: 'challenge-1', contributions: []};
   const teamContribution = {_id: 'contribution-1', challengeId: challenge._id, teamId: 'team-1', contributions: [{text: 'Unser Beitrag'}]};

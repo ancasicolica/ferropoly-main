@@ -37,8 +37,9 @@ const init = function (scheduler) {
 
   scheduler.on(CHALLENGE_HALF_TIME, async function (event) {
     try {
-      logger.info(`${event.gameId}: Challenge ${event.reference} half time`);
-      ferroSocket.emitToGame(event.gameId, 'challenges', {type: CHALLENGE_HALF_TIME, challengeId: event.reference});
+      const challenge = await challengeModel.getChallenge(event.gameId, event.reference);
+      logger.debug(`${event.gameId}: Challenge ${event.reference} half time`, challenge);
+      ferroSocket.emitToGame(event.gameId, 'challenges', {type: CHALLENGE_HALF_TIME, challenge});
       event.callback(null, event);
     }
     catch (err) {
@@ -49,8 +50,9 @@ const init = function (scheduler) {
 
   scheduler.on(CHALLENGE_END, async function (event) {
     try {
-      logger.info(`${event.gameId}: Challenge ${event.reference} ended`);
-      ferroSocket.emitToGame(event.gameId, 'challenges', {type: CHALLENGE_END, challengeId: event.reference});
+      const challenge = await challengeModel.getChallenge(event.gameId, event.reference);
+      logger.info(`${event.gameId}: Challenge ${event.reference} ended`, challenge);
+      ferroSocket.emitToGame(event.gameId, 'challenges', {type: CHALLENGE_END, challenge});
       event.callback(null, event);
     }
     catch (err) {
