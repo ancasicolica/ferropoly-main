@@ -10,6 +10,7 @@
       <h3>Challenges</h3>
       <a href="#challenges">Challenges ansehen</a>
       <div class="mt-2 grid grid-cols-2 gap-y-1">
+        <span>Challenges aktiv</span><span class="text-right">{{ challengeCounts.active }}</span>
         <span>Erfüllt</span><span class="text-right">{{ challengeCounts.fulfilled }}</span>
         <span>Nicht erfüllt</span><span class="text-right">{{ challengeCounts.notFulfilled }}</span>
         <span>In Bearbeitung</span><span class="text-right">{{ challengeCounts.inProgress }}</span>
@@ -32,7 +33,6 @@ const challenges = ref([]);
 const teamContributions = ref([]);
 
 const challengeCounts = computed(() => {
-  const now = Date.now();
   return challenges.value.reduce((counts, challenge) => {
     const contribution = teamContributions.value.find(item => item.challengeId === challenge._id);
     if (contribution?.review?.accomplished === true) {
@@ -44,15 +44,12 @@ const challengeCounts = computed(() => {
       return counts;
     }
 
-    const start = challenge.schedule?.start == null ? NaN : new Date(challenge.schedule.start).getTime();
-    const end = challenge.schedule?.end == null ? NaN : new Date(challenge.schedule.end).getTime();
-    const isActive = Number.isFinite(start) && Number.isFinite(end) && start <= now && now <= end;
     const isPendingReview = contribution?.review == null && contribution?.contributions?.length > 0;
-    if (isActive || isPendingReview) {
+    if (isPendingReview) {
       counts.inProgress++;
     }
     return counts;
-  }, {fulfilled: 0, notFulfilled: 0, inProgress: 0});
+  }, {active: challengesStore.challenges.length, fulfilled: 0, notFulfilled: 0, inProgress: 0});
 });
 
 /** Loads all challenges and the contributions belonging to this team for the dashboard summary. */

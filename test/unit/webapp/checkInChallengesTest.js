@@ -311,22 +311,37 @@ test('Check-in lists completed challenges only when this team has contributed', 
   assert.deepEqual(contributionRequests, [{teamId: 'team-1'}]);
 });
 
-test('Check-in dashboard counts this team\'s fulfilled, rejected and in-progress challenges', async () => {
+test('Check-in dashboard shows active challenges first and counts submitted team contributions in progress', async () => {
   let mounted;
   const currentTime = Date.now();
+  const activeChallenges = ref([]);
   const challenges = [
     {_id: 'fulfilled'},
     {_id: 'rejected'},
     {_id: 'pending', schedule: {start: new Date(currentTime - 120_000), end: new Date(currentTime - 60_000)}},
     {_id: 'active', schedule: {start: new Date(currentTime - 60_000), end: new Date(currentTime + 60_000)}},
+    {_id: 'active-with-contribution', schedule: {start: new Date(currentTime - 60_000), end: new Date(currentTime + 60_000)}},
+    {_id: 'active-with-empty-contribution', schedule: {start: new Date(currentTime - 60_000), end: new Date(currentTime + 60_000)}},
     {_id: 'expired', schedule: {start: new Date(currentTime - 120_000), end: new Date(currentTime - 60_000)}}
   ];
   const contributions = [
     {challengeId: 'fulfilled', review: {accomplished: true}, contributions: [{text: 'Erfüllt'}]},
     {challengeId: 'rejected', review: {accomplished: false}, contributions: [{text: 'Nicht erfüllt'}]},
     {challengeId: 'pending', review: null, contributions: [{text: 'Noch offen'}]},
+    {challengeId: 'active-with-contribution', review: null, contributions: [{text: 'Noch offen'}]},
+    {challengeId: 'active-with-empty-contribution', review: null, contributions: []},
     {challengeId: 'expired', review: null, contributions: []}
   ];
+  const challengesStore = {
+    gameId: 'game-1',
+    get challenges() {
+      return activeChallenges.value;
+    },
+    loadContributions: async filters => {
+      assert.deepEqual(filters, {teamId: 'team-1'});
+      return contributions;
+    }
+  };
   const {state, template} = createChallengeDashboard({
     axios: {get: async url => {
       assert.equal(url, '/challenges/all/game-1');
@@ -336,18 +351,18 @@ test('Check-in dashboard counts this team\'s fulfilled, rejected and in-progress
     onMounted: callback => { mounted = callback; },
     ref,
     useCheckInStore: () => ({team: {uuid: 'team-1'}}),
-    useChallengesStore: () => ({
-      gameId: 'game-1',
-      loadContributions: async filters => {
-        assert.deepEqual(filters, {teamId: 'team-1'});
-        return contributions;
-      }
-    })
+    useChallengesStore: () => challengesStore
   });
 
   await mounted();
 
-  assert.deepEqual(state.challengeCounts.value, {fulfilled: 1, notFulfilled: 1, inProgress: 2});
+  assert.deepEqual(state.challengeCounts.value, {active: 0, fulfilled: 1, notFulfilled: 1, inProgress: 2});
+  activeChallenges.value = challenges.filter(challenge => ['active', 'active-with-contribution', 'active-with-empty-contribution'].includes(challenge._id));
+  assert.deepEqual(state.challengeCounts.value, {active: 3, fulfilled: 1, notFulfilled: 1, inProgress: 2});
+  assert.ok(template.indexOf('Challenges aktiv') < template.indexOf('Erfüllt'));
+  assert.ok(template.indexOf('Erfüllt') < template.indexOf('Nicht erfüllt'));
+  assert.ok(template.indexOf('Nicht erfüllt') < template.indexOf('In Bearbeitung'));
+  assert.match(template, /Challenges aktiv/);
   assert.match(template, /Erfüllt/);
   assert.match(template, /Nicht erfüllt/);
   assert.match(template, /In Bearbeitung/);
