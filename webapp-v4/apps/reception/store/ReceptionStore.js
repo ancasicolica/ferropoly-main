@@ -8,7 +8,7 @@ import {defineStore} from 'pinia'
 import axios from 'axios';
 import {getAuthToken} from '../../../common/adapters/authToken';
 import {LOG_TYPE_FAIL, LOG_TYPE_INFO, LOG_TYPE_SUCCESS, ReceptionLogEntry} from '../lib/ReceptionLogEntry';
-import {get} from 'lodash';
+import get from 'lodash/get';
 import {buildingStatus, formatPrice} from '../../../common/lib/formatters';
 import {useChallengesStore} from '../../../common/store/challengesStore';
 

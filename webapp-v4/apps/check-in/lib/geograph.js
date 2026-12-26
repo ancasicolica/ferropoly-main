@@ -6,7 +6,7 @@
 
 import {ref, readonly} from 'vue';
 import EventEmitter from '../../../common/lib/eventEmitter';
-import {get} from 'lodash';
+import get from 'lodash/get';
 
 // Switch to slow scan once accuracy is better than this (meters)
 const ACCURACY_THRESHOLD_M        = 50;

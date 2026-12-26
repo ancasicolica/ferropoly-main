@@ -8,7 +8,7 @@ import {defineStore} from 'pinia'
 import axios from 'axios';
 import FerropolyApiError from '../../../lib/FerropolyApiError';
 import {DateTime} from 'luxon';
-import {last} from 'lodash';
+import last from 'lodash/last';
 import {usePropertyStore} from '../../../lib/store/PropertyStore';
 
 export const useInfoStore = defineStore('Info', {

@@ -94,7 +94,7 @@ import Button from 'primevue/button';
 import {DateTime} from 'luxon';
 
 import Message from 'primevue/message';
-import {get} from 'lodash';
+import get from 'lodash/get';
 
 
 const props = defineProps({

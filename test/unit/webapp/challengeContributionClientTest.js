@@ -6,7 +6,7 @@ const {test} = require('node:test');
 const filename = path.join(__dirname, '../../../webapp-v4/common/lib/ChallengeContribution.js');
 const source = readFileSync(filename, 'utf8');
 const code = source.replace(/^import .*;?$/gm, '').replace('export {ChallengeContribution};', '');
-const ChallengeContribution = new Function('lodash', `${code}\nreturn ChallengeContribution;`)(require('lodash'));
+const ChallengeContribution = new Function('get', `${code}\nreturn ChallengeContribution;`)(require('lodash/get'));
 
 test('ChallengeContribution maps a single review object', () => {
   const review = {accomplished: true, reward: 1000};

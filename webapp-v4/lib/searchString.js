@@ -3,7 +3,7 @@
  * Christian Kuster, CH-8342 Wernetshausen, christian@kusti.ch
  * Created: 16.11.2025
  **/
-import {upperCase} from 'lodash';
+import upperCase from 'lodash/upperCase';
 
 
 export function createNormalizedString(value) {

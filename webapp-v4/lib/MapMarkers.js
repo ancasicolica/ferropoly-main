@@ -7,7 +7,9 @@
 import {usePropertyStore} from './store/PropertyStore';
 import mapLoader from '../common/lib/googleLoader';
 import EventEmitter from '../common/lib/eventEmitter';
-import {get, maxBy, minBy} from 'lodash';
+import get from 'lodash/get';
+import maxBy from 'lodash/maxBy';
+import minBy from 'lodash/minBy';
 import {toRaw} from 'vue';
 import {faHouse} from '@fortawesome/free-solid-svg-icons';
 import {createAdvancedFontAwesomeMarker} from './SvgMarkers.js';

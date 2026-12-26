@@ -4,6 +4,7 @@
 * Gewisse Metadaten werden in Bild Uploads neu berücksichtigt
 * Babel integriert für mehr Rückwärtskompatibilität
 * Dependency updates
+* JQuery entfernt
 
 ## v4.3.0 24.12.26 Preview
 * Challenges eingeführt

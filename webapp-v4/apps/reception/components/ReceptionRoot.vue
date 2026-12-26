@@ -72,7 +72,9 @@
 
 import MenuBar from '../../../common/components/MenuBar.vue';
 import {useReceptionStore} from '../store/ReceptionStore';
-import {last, split, get} from 'lodash';
+import last from 'lodash/last';
+import split from 'lodash/split';
+import get from 'lodash/get';
 import {getReceptionSocket} from '../lib/ReceptionSocket';
 import {useTeamsStore} from '../../../lib/store/TeamsStore';
 import {usePropertyStore} from '../../../lib/store/PropertyStore';

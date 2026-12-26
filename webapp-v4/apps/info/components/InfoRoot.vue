@@ -28,7 +28,8 @@
 import MenuBar from '../../../common/components/MenuBar.vue';
 import {useInfoStore} from '../store/InfoStore';
 import {computed, onMounted} from 'vue';
-import {last, split} from 'lodash';
+import last from 'lodash/last';
+import split from 'lodash/split';
 import FatalApiError from '../../../lib/components/FatalApiError.vue';
 
 const infoStore = useInfoStore();

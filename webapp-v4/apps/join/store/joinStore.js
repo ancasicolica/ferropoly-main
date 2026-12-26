@@ -7,7 +7,7 @@
 import {defineStore} from 'pinia'
 import FerropolyApiError from '../../../lib/FerropolyApiError';
 import axios from 'axios'
-import {assign} from 'lodash'
+import assign from 'lodash/assign'
 import {teamNameSchema, organizationNameSchema, teamPhoneSchema} from '../../../common/schemas/PlayerSchema';
 import {joinFormSchema} from '../lib/joinFormSchema';
 import {getAuthToken} from '../../../common/adapters/authToken';

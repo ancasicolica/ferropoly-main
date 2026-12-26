@@ -9,7 +9,8 @@ import axios from 'axios';
 import {useTeamsStore} from './TeamsStore';
 import {usePropertyStore} from './PropertyStore';
 import {DateTime} from 'luxon';
-import {assign, get} from 'lodash';
+import assign from 'lodash/assign';
+import get from 'lodash/get';
 
 export const usePicBucketStore = defineStore('PicBucket', {
   state:   () => ({

@@ -4,7 +4,8 @@
  * Created: 06.03.22
  **/
 
-import {merge, get} from 'lodash';
+import merge from 'lodash/merge';
+import get from 'lodash/get';
 
 
 /**

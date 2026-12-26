@@ -4,7 +4,8 @@
  * Created: 23.12.2025
  **/
 
-import {filter, get} from 'lodash';
+import filter from 'lodash/filter';
+import get from 'lodash/get';
 import {useGameplayStore} from './store/GameplayStore';
 import {usePropertyStore} from './store/PropertyStore';
 

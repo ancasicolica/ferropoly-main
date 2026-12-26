@@ -4,7 +4,7 @@
  * Created: 17.11.2025
  **/
 import {DateTime} from 'luxon';
-import {isNumber} from 'lodash';
+import isNumber from 'lodash/isNumber';
 
 export const LOG_TYPE_INFO = 0;
 export const LOG_TYPE_FAIL = 1;

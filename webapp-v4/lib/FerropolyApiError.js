@@ -3,7 +3,7 @@
  * Christian Kuster, CH-8342 Wernetshausen, christian@kusti.ch
  * Created: 11.10.2025
  **/
-import {get} from 'lodash'
+import get from 'lodash/get'
 
 class FerropolyApiError {
   constructor(err) {

@@ -12,7 +12,9 @@
 
 import {defineStore} from 'pinia';
 import {getMapMarkerInstance} from '../MapMarkers';
-import {assign, isString, findIndex,} from 'lodash';
+import assign from 'lodash/assign';
+import isString from 'lodash/isString';
+import findIndex from 'lodash/findIndex';
 import axios from 'axios';
 import {MARKER_MODE_INFO} from '../constants/markerMode';
 import {

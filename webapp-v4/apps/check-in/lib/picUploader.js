@@ -6,7 +6,7 @@
 
 import axios from 'axios';
 import geograph from "./geograph";
-import {get} from "lodash";
+import get from 'lodash/get';
 import {DateTime} from 'luxon';
 
 function announcePicture(gameId, teamId, options, callback) {

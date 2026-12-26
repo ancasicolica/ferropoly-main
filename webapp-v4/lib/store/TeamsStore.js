@@ -5,7 +5,9 @@
  **/
 
 import {defineStore} from 'pinia'
-import {find, result, sortBy} from 'lodash';
+import find from 'lodash/find';
+import result from 'lodash/result';
+import sortBy from 'lodash/sortBy';
 import {Team} from '../Team.js';
 
 export const useTeamsStore = defineStore('Teams', {

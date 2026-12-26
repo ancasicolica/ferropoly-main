@@ -37,7 +37,7 @@
 
 <script setup>
 
-import {split} from 'lodash';
+import split from 'lodash/split';
 import {useTeamStore} from '../store/Team';
 import MenuBar from '../../../common/components/MenuBar.vue';
 import AddTeamMember from './AddTeamMember.vue';
