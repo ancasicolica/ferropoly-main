@@ -34,7 +34,7 @@
       </div>
     </dl>
     <Message v-if="isChallengeEnded && !isChallengeAccomplished" severity="warn">
-      Die Challenge ist beendet, es können keine Beiträge mehr eingereicht werden.
+      Es können keine neuen Beiträge mehr eingereicht werden. Bereits gespeicherte Bilder werden noch hochgeladen.
     </Message>
     <Message v-if="isChallengeAccomplished" severity="success">
       Die Challenge wurde erfüllt. Belohnung: {{ formatPrice(accomplishedReward) }}

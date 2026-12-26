@@ -7,6 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/che
 const hookSource = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/lib/useCheckInUpload.js'), 'utf8');
 const dialogSource = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/components/upload/UploadPropertyDialog.vue'), 'utf8');
 const imageInputsSource = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/components/upload/ImageUploadInputs.vue'), 'utf8');
+const challengeSource = fs.readFileSync(path.join(__dirname, '../../../webapp-v4/apps/check-in/components/challenges/CheckInChallenge.vue'), 'utf8');
 const script = hookSource.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
 
 function createUpload(failures = {}, tokenFailures = 0, state = {pictures: [], online: true}) {
@@ -118,6 +119,52 @@ test('offline challenge video is uploaded unchanged with its media type', async 
   assert.equal(upload.uploadedFiles[0].blob, file);
   assert.equal(state.pictures.length, 0);
   assert.deepEqual(challenge.contributions, [teamContribution]);
+});
+
+test('uploads a challenge picture queued before the deadline and rejects new submissions after it', async () => {
+  const state = {pictures: [], online: false};
+  const upload = createUpload({}, 0, state);
+  const challengeId = 'challenge-1';
+  const challengeEnd = new Date(Date.now() + 60000).toISOString();
+  const file = {type: 'image/jpeg', lastModified: 1};
+
+  await upload.onFileSelect({files: [file]}, challengeId, challengeEnd);
+  assert.equal(state.pictures.length, 1);
+  assert.equal(state.pictures[0].lastModifiedDate, new Date(file.lastModified).toISOString());
+
+  const expiredChallengeEnd = new Date(0).toISOString();
+  state.pictures[0].challengeEnd = expiredChallengeEnd;
+  state.online = true;
+  await upload.onFileSelect({files: [{type: 'image/jpeg', lastModified: 2}]}, challengeId, expiredChallengeEnd);
+  assert.equal(state.pictures.length, 1);
+
+  await upload.uploadPendingPictures();
+
+  assert.equal(state.pictures.length, 0);
+  assert.equal(upload.announcements.length, 1);
+  assert.equal(upload.announcements[0].challengeId, challengeId);
+  assert.equal(upload.announcements[0].lastModifiedDate, new Date(file.lastModified).toISOString());
+});
+
+test('keeps an expired queued challenge picture when its upload fails', async () => {
+  const state = {pictures: [], online: false};
+  const upload = createUpload({announce: 6}, 0, state);
+  const challengeId = 'challenge-1';
+  const file = {type: 'image/jpeg', lastModified: 1};
+
+  await upload.onFileSelect({files: [file]}, challengeId, new Date(Date.now() + 60000).toISOString());
+  state.pictures[0].challengeEnd = new Date(0).toISOString();
+  state.online = true;
+
+  await upload.uploadPendingPictures();
+
+  assert.equal(state.pictures.length, 1);
+  assert.equal(state.pictures[0].file, file);
+  assert.equal(upload.toasts.at(-1).severity, 'error');
+});
+
+test('challenge end notice only prevents new submissions, not queued uploads', () => {
+  assert.match(challengeSource, /Es können keine neuen Beiträge mehr eingereicht werden\. Bereits gespeicherte Bilder werden noch hochgeladen\./);
 });
 
 test('asks for an optional property before saving a normal picture', async () => {
@@ -357,18 +404,19 @@ test('offline challenge pictures retain their association when uploaded later', 
   assert.equal(state.pictures.length, 0);
 });
 
-test('rejects expired challenge selections and removes expired queued uploads', async () => {
+test('rejects expired challenge selections but uploads expired queued pictures', async () => {
   const end = new Date(Date.now() - 60000).toISOString();
   const state = {pictures: [], online: false};
   const upload = createUpload({}, 0, state);
   await upload.onFileSelect({files: [{type: 'image/jpeg'}]}, 'challenge-1', end);
   assert.equal(state.pictures.length, 0);
 
-  state.pictures.push({id: 1, gameId: 'game', teamId: 'team', challengeId: 'challenge-1', challengeEnd: end, file: {type: 'image/jpeg'}});
+  state.pictures.push({id: 1, gameId: 'game', teamId: 'team', challengeId: 'challenge-1', challengeEnd: end, lastModifiedDate: new Date(12345).toISOString(), file: {type: 'image/jpeg'}});
   state.online = true;
   await upload.uploadPendingPictures();
   assert.equal(state.pictures.length, 0);
-  assert.deepEqual(upload.calls, []);
+  assert.equal(upload.announcements[0].challengeId, 'challenge-1');
+  assert.equal(upload.announcements[0].lastModifiedDate, new Date(12345).toISOString());
 });
 
 test('keeps an image after exhausted retries for manual upload later', async () => {

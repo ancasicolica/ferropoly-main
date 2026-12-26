@@ -157,29 +157,15 @@ export const useCheckInUpload = () => {
     }
   };
 
-  /** Processes a queued picture, enforces challenge deadlines and removes completed items. */
+  /** Processes a queued picture and removes it only after a successful upload. */
   const uploadPendingPicture = async picture => {
     try {
-      if (!isChallengeSubmissionOpen(picture)) {
-        await removePendingPicture(picture.id);
-        await loadPendingPictures();
-        return false;
-      }
       const {largeBlob, thumbBlob} = await prepareUploadMedia(picture.file);
-      if (!isChallengeSubmissionOpen(picture)) {
-        await removePendingPicture(picture.id);
-        await loadPendingPictures();
-        return false;
-      }
       const success = await performUpload(largeBlob, thumbBlob, picture.lastModifiedDate, picture);
       if (success) {
         await removePendingPicture(picture.id);
         await loadPendingPictures();
         return true;
-      }
-      if (!isChallengeSubmissionOpen(picture)) {
-        await removePendingPicture(picture.id);
-        await loadPendingPictures();
       }
       return false;
     }
@@ -294,9 +280,6 @@ export const useCheckInUpload = () => {
     let step = 'Bild-Ankündigung';
     try {
       const challengeAuthToken = picture.challengeId ? await getAuthToken() : null;
-      if (!isChallengeSubmissionOpen(picture)) {
-        return false;
-      }
       const info = await retryStep(step, async callback => {
         announcePicture(gameId, teamId, {
           authToken: challengeAuthToken || await getAuthToken(),
