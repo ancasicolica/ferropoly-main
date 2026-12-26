@@ -1,5 +1,6 @@
 # Changelog Ferropoly Spiel
 
+# v4.3.1 26.12.26
 * Challenges: Anzahl zu bestätigender Meldungen in Menubar
 * Gewisse Metadaten werden in Bild Uploads neu berücksichtigt
 * Babel integriert für mehr Rückwärtskompatibilität
