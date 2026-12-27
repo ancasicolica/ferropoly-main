@@ -1,5 +1,7 @@
 # Changelog Ferropoly Spiel
 
+* Bereits gestartete Challenges können nicht mehr editiert werden
+
 # v4.3.2 27.12.26
 * Countdown in Check-In und Reception bis zum Spielstart
 * Diverse Bugfixes 

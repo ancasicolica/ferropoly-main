@@ -53,7 +53,7 @@ router.post('/:gameId', async function (req, res) {
   }
   try {
     const challenge = _.pick(req.body.challenge, ['_id', 'title', 'description', 'schedule', 'proof', 'reward']);
-    if (challenge._id && !(await challenges.getChallenge(req.params.gameId, challenge._id)).length) {
+    if (challenge._id && !(await challenges.getChallenge(req.params.gameId, challenge._id))) {
       return res.status(404).send({message: 'Challenge nicht gefunden'});
     }
     const saved = await challenger.updateChallenge(req.params.gameId, challenge);

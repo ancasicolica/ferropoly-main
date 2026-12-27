@@ -17,7 +17,7 @@
       <div class="field">
         <label for="challenge-title">Titel</label>
         <InputText id="challenge-title" v-model="challenge.title" fluid placeholder="Titel der Challenge"
-                   :invalid="!!fieldError('title')" aria-describedby="challenge-title-error" />
+                   :disabled="editingLocked" :invalid="!!fieldError('title')" aria-describedby="challenge-title-error" />
         <Message v-if="fieldError('title')" id="challenge-title-error" severity="error" size="small" variant="simple">
           {{ fieldError('title') }}
         </Message>
@@ -26,9 +26,10 @@
         <label id="challenge-description-label">Beschreibung</label>
         <div role="group" aria-labelledby="challenge-description-label"
              :class="{'invalid-description': !!fieldError('description')}">
-          <QuillEditor :key="challenge._id ?? challengesStore.challenges.indexOf(challenge)"
+          <QuillEditor :key="`${challenge._id ?? challengesStore.challenges.indexOf(challenge)}-${editingLocked}`"
                        v-model="challenge.description" placeholder="Was müssen die Teams tun?"
-                       :toolbar="descriptionToolbar" />
+                       :read-only="editingLocked" :toolbar="descriptionToolbar"
+                       :options="{modules: {toolbar: editingLocked ? false : descriptionToolbar}}" />
         </div>
         <Message v-if="fieldError('description')" severity="error" size="small" variant="simple">
           {{ fieldError('description') }}
@@ -43,7 +44,7 @@
           <div class="field">
             <label for="challenge-start">Beginn</label>
             <DatePicker input-id="challenge-start" v-model="start" time-only show-icon
-                        hour-format="24" fluid :disabled="!challengesStore.gameDate" :min-date="minimumStart"
+                        hour-format="24" fluid :disabled="!challengesStore.gameDate || editingLocked" :min-date="minimumStart"
                         :invalid="!!fieldError('schedule.start')" />
             <Message v-if="fieldError('schedule.start')" severity="error" size="small" variant="simple">
               {{ fieldError('schedule.start') }}
@@ -53,7 +54,7 @@
             <label for="challenge-duration">Zeitdauer</label>
             <Select input-id="challenge-duration" v-model="duration" :options="durationOptions"
                     option-label="label" option-value="value" placeholder="Zeitdauer wählen" fluid
-                    :disabled="!challengesStore.gameDate" :invalid="!!fieldError('schedule.end')" />
+                    :disabled="!challengesStore.gameDate || editingLocked" :invalid="!!fieldError('schedule.end')" />
             <Message v-if="fieldError('schedule.end')" severity="error" size="small" variant="simple">
               {{ fieldError('schedule.end') }}
             </Message>
@@ -66,23 +67,23 @@
         <div class="proof-upload-options">
           <div class="proof-option">
             <Checkbox v-model="challenge.proof.text" input-id="proof-text" binary
-                      :invalid="!!fieldError('proof.text')" />
+                      :disabled="editingLocked" :invalid="!!fieldError('proof.text')" />
             <label for="proof-text">Text</label>
           </div>
           <div class="proof-option">
             <Checkbox v-model="challenge.proof.picture" input-id="proof-picture" binary
-                      :invalid="!!fieldError('proof.picture')" />
+                      :disabled="editingLocked" :invalid="!!fieldError('proof.picture')" />
             <label for="proof-picture">Foto</label>
           </div>
           <div class="proof-option">
             <Checkbox v-model="challenge.proof.video" input-id="proof-video" binary
-                      :invalid="!!fieldError('proof.video')" />
+                      :disabled="editingLocked" :invalid="!!fieldError('proof.video')" />
             <label for="proof-video">Video</label>
           </div>
         </div>
         <div class="proof-call-option">
           <Checkbox v-model="challenge.proof.call" input-id="proof-call" binary
-                    :invalid="!!fieldError('proof.call')" />
+                    :disabled="editingLocked" :invalid="!!fieldError('proof.call')" />
           <label for="proof-call">Anruf nach Upload Nachweis notwendig</label>
         </div>
         <template v-for="key in ['picture', 'video', 'call', 'text']" :key="key">
@@ -99,14 +100,15 @@
       <section class="editor-section" aria-labelledby="challenge-reward">
         <h3 id="challenge-reward">Belohnung</h3>
         <div class="reward-option">
-          <Checkbox :model-value="fixedReward" input-id="reward-fixed" binary @update:model-value="setFixedReward" />
+          <Checkbox :model-value="fixedReward" input-id="reward-fixed" binary :disabled="editingLocked"
+                    @update:model-value="setFixedReward" />
           <label for="reward-fixed">Fixer Betrag</label>
         </div>
         <div class="field-grid" :class="{'fixed-reward': fixedReward}">
           <div v-if="!fixedReward" class="field">
             <label for="reward-min">Minimum</label>
             <InputNumber v-model="challenge.reward.min" input-id="reward-min" :min="0" :max-fraction-digits="0"
-                         locale="de-CH" fluid :invalid="!!fieldError('reward.min')" />
+                         locale="de-CH" fluid :disabled="editingLocked" :invalid="!!fieldError('reward.min')" />
             <Message v-if="fieldError('reward.min')" severity="error" size="small" variant="simple">
               {{ fieldError('reward.min') }}
             </Message>
@@ -114,7 +116,7 @@
           <div class="field">
             <label for="reward-max">{{ fixedReward ? 'Betrag' : 'Maximum' }}</label>
             <InputNumber v-model="rewardAmount" input-id="reward-max" :min="0" :max-fraction-digits="0"
-                         locale="de-CH" fluid
+                         locale="de-CH" fluid :disabled="editingLocked"
                          :invalid="!!fieldError('reward.max') || (fixedReward && !!fieldError('reward.min'))" />
             <Message v-if="fieldError('reward.max')" severity="error" size="small" variant="simple">
               {{ fieldError('reward.max') }}
@@ -136,7 +138,11 @@
     <template v-for="key in ['_id', 'gameId', 'createdAt', 'updatedAt', 'schedule', 'reward']" :key="key">
       <Message v-if="fieldError(key)" severity="error" size="small" variant="simple">{{ fieldError(key) }}</Message>
     </template>
-    <Message v-if="challenge._id && startInPast" severity="warn">
+    <Message
+        v-if="challenge._id && startInPast"
+        severity="warn"
+        class="mb-2 mt-2"
+    >
       Bereits gestartete Challenges können nicht mehr bearbeitet werden
     </Message>
     <div class="editor-actions">
@@ -165,7 +171,7 @@ import Message from 'primevue/message';
 import {useToast} from 'primevue/usetoast';
 import {useConfirm} from 'primevue/useconfirm';
 import {challengeSchema} from '../../schemas/ChallengeSchema';
-import {onGameDate, challengeEndForDuration, challengeDuration, isChallengeStartInPast} from '../../lib/challengeSchedule';
+import {onGameDate, challengeEndForDuration, challengeDuration, isChallengeStartInPast, isChallengeLocked} from '../../lib/challengeSchedule';
 
 const challengesStore = useChallengesStore();
 const challenge       = computed(() => challengesStore.currentChallenge);
@@ -246,6 +252,7 @@ const minimumStart = computed(() => {
   return gameDate && gameDate.toDateString() === current.toDateString() ? current : null;
 });
 const startInPast = computed(() => isChallengeStartInPast(challenge.value?.schedule?.start, now.value));
+const editingLocked = computed(() => isChallengeLocked(challenge.value, now.value));
 
 // Unsaved challenges can be removed; saved ones only before their start time.
 // The clock makes this condition update even when the form remains untouched.

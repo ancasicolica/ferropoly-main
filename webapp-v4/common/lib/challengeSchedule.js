@@ -147,4 +147,13 @@ const isChallengeStartInPast = (start, now = Date.now()) => {
   return Number.isFinite(timestamp) && timestamp < now;
 };
 
-export {onGameDate, defaultChallengeTime, defaultChallengeStart, challengeDurations, challengeEndForDuration, challengeDuration, isChallengeStartInPast};
+/**
+ * Checks whether a saved challenge has started and can no longer be edited.
+ * @param {object|null} challenge Challenge to check.
+ * @param {number} now Current timestamp in milliseconds.
+ * @returns {boolean} Whether the saved challenge has started.
+ */
+const isChallengeLocked = (challenge, now = Date.now()) =>
+  !!challenge?._id && isChallengeStartInPast(challenge.schedule?.start, now);
+
+export {onGameDate, defaultChallengeTime, defaultChallengeStart, challengeDurations, challengeEndForDuration, challengeDuration, isChallengeStartInPast, isChallengeLocked};
