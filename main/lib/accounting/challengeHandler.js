@@ -9,6 +9,7 @@ const challengeModel                                        = require('../../../
 const gameLog                                               = require('../gameLog');
 const {CHALLENGE_START, CHALLENGE_HALF_TIME, CHALLENGE_END} = require('../../../common/lib/schedulerEventTypes');
 
+/** Registers the scheduler handlers that broadcast challenge lifecycle events. */
 const init = function (scheduler) {
   const ferroSocket = ferroSocketLib.get();
   scheduler.on(CHALLENGE_START, async function (event) {
@@ -23,7 +24,6 @@ const init = function (scheduler) {
           saveTitle: `Die Challenge "${challenge.title}" ist aktiv.`,
           category:  gameLog.CAT_GENERAL
         });
-        ferroSocket.emitGameLogMessageToGame(event.gameId, {title: `Die Challenge "${challenge?.title}" ist aktiv!`});
       } else {
         logger.warn('Challenge not found!', event);
       }

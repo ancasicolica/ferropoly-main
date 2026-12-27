@@ -20,7 +20,7 @@
 
 <script setup>
 import {DateTime} from 'luxon';
-import {ref, onMounted, onBeforeUnmount, computed} from 'vue';
+import {computed} from 'vue';
 import FerroCard from '../../../../common/components/FerroCard.vue';
 import {useCronJobStore} from '../../../../lib/store/CronJobStore';
 import {cronjobTypeToText} from '../../../../lib/cronJob';
@@ -28,50 +28,33 @@ import {useGameplayStore} from '../../../../lib/store/GameplayStore';
 
 const cronJobStore     = useCronJobStore();
 const gameplayStore    = useGameplayStore();
-const currentTime      = ref('');
-const nextTimeRelative = ref('');
-let intervalId         = null;
+const currentTime      = computed(() => gameplayStore.currentTime.toLocaleString(DateTime.TIME_WITH_SECONDS));
+/** Tracks the next job as the shared gameplay clock advances. */
+const nextCronJob      = computed(() => cronJobStore.getNextCronJob(gameplayStore.currentTime));
 
-const formatTime = () => {
-  const now = DateTime.now();
-  return now.toLocaleString(DateTime.TIME_WITH_SECONDS);
-};
-
+/** Returns the display name for the next scheduled job. */
 const nextType           = computed(() => {
-  const next = cronJobStore.getNextCronJob();
+  const next = nextCronJob.value;
   if (next) {
     return cronjobTypeToText(next.type);
   }
   return '';
 })
-const formatTimeRelative = () => {
-  const next = cronJobStore.getNextCronJob();
-  if (next) {
-    return next.timestamp.toRelative({style: 'long', unit: ['minutes', 'seconds']});
-  }
-  return '';
-}
+/** Returns the relative time remaining until the next scheduled job. */
+const nextTimeRelative  = computed(() => nextCronJob.value?.timestamp.toRelative({
+  style: 'long',
+  unit:  ['minutes', 'seconds'],
+  base:  gameplayStore.currentTime
+}) || '');
 
+/** Returns the local clock time for the next scheduled job. */
 const nextTime = computed(() => {
-  const next = cronJobStore.getNextCronJob();
+  const next = nextCronJob.value;
   if (next) {
     return next.timestamp.toLocaleString(DateTime.TIME_SIMPLE);
   }
   return '';
 })
-onMounted(() => {
-  currentTime.value = formatTime();
-  intervalId        = setInterval(() => {
-    currentTime.value      = formatTime();
-    nextTimeRelative.value = formatTimeRelative();
-  }, 1000);
-});
-
-onBeforeUnmount(() => {
-  if (intervalId) {
-    clearInterval(intervalId);
-  }
-});
 </script>
 
 <style scoped lang="scss">

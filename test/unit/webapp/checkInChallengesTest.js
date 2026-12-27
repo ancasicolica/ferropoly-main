@@ -91,6 +91,7 @@ function createCheckInRootDependencies({challenges = [], contributions = [], toa
     MenuBar: {},
     ProgressSpinner: {},
     CheckInUpload: {},
+    CheckInGameStartCountdown: {},
     onMounted,
     provide() {},
     ref: value => ({value}),
@@ -124,6 +125,26 @@ function createCheckInRootDependencies({challenges = [], contributions = [], toa
     store
   };
 }
+
+test('check-in root places its game-start countdown before the upload and dashboard', () => {
+  const filename = path.join(__dirname, '../../../webapp-v4/apps/check-in/components/CheckInRoot.vue');
+  const {descriptor, errors} = parse(readFileSync(filename, 'utf8'), {filename});
+  assert.deepEqual(errors, []);
+  const script = compileScript(descriptor, {id: 'check-in-root-countdown'});
+  const template = compileTemplate({source: descriptor.template.content, filename, id: 'check-in-root-countdown',
+    compilerOptions: {bindingMetadata: script.bindings}});
+  assert.deepEqual(template.errors, []);
+
+  const containerIndex = descriptor.template.content.indexOf('class="ferropoly-container"');
+  const countdownIndex = descriptor.template.content.indexOf('<CheckInGameStartCountdown');
+  const uploadIndex = descriptor.template.content.indexOf('<CheckInUpload');
+  const dashboardIndex = descriptor.template.content.indexOf('<router-view');
+
+  assert.ok(countdownIndex > containerIndex);
+  assert.ok(countdownIndex < uploadIndex);
+  assert.ok(countdownIndex < dashboardIndex);
+  assert.ok(descriptor.template.content.includes(':game-start-ts="gameplayStore.gameplay?.scheduling?.gameStartTs"'));
+});
 
 test('check-in half-time and end notifications depend only on this team contribution to that challenge', () => {
   const toastMessages = [];

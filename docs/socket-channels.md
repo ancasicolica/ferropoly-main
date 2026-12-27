@@ -14,7 +14,7 @@ additional payload.
 
 These channels are used for data being exclusive for the admins, no need to the players that they know about.
 
-### admin-teamAccount
+### admin-team-account
 
 Events server -> client
 

@@ -61,7 +61,7 @@
     "moniker": "0.1.2",
     "node-schedule": "2.1.2",
     "node-xlsx": "0.25.0",
-    "nodemailer": "11.4.0",
+    "nodemailer": "11.4.1",
     "nodemailer-smtp-transport": "2.7.4",
     "passport": "0.7.0",
     "passport-google-oauth": "2.0.0",

@@ -102,17 +102,17 @@ class FerropolySocket extends EventEmitter {
               console.error(err)
             });
         } else {
-          console.warn('Unhandled command for admin-teamAccount', msg);
+          console.warn('Unhandled command for team-account', msg);
         }
       },
-      'admin-teamAccount':     msg => {
+      'admin-team-account':    msg => {
         if (msg.cmd === 'onTransaction') {
           useTeamAccountStore().loadTeamAccountEntries(msg.data.gameId, msg.data.teamId)
             .catch(err => {
               console.error(err)
             });
         } else {
-          console.warn('Unhandled command for admin-teamAccount', msg);
+          console.warn('Unhandled command for admin-team-account', msg);
         }
       },
       'admin-propertyAccount': msg => {

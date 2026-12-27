@@ -78,7 +78,7 @@ import get from 'lodash/get';
 import {getReceptionSocket} from '../lib/ReceptionSocket';
 import {useTeamsStore} from '../../../lib/store/TeamsStore';
 import {usePropertyStore} from '../../../lib/store/PropertyStore';
-import {onMounted, ref} from 'vue';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
 import Dialog from 'primevue/dialog';
 import {faDisplay} from '@fortawesome/free-solid-svg-icons';
 import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
@@ -127,8 +127,21 @@ const elements = split(window.location.pathname, '/');
 let gameId     = last(elements);
 
 const isInitialLoading = ref(true);
+let clockInterval = null;
+
+/** Updates the shared clock used by time-sensitive reception views. */
+function updateCurrentTime() {
+  gameplayStore.setCurrentTime(DateTime.now());
+}
+
+/** Reloads all account transactions after the admin socket connects or reconnects. */
+function onSocketConnected() {
+  return teamAccountStore.loadTeamAccountEntries(gameId);
+}
 
 onMounted(() => {
+  updateCurrentTime();
+  clockInterval = setInterval(updateCurrentTime, 1000);
   receptionStore.fetchStaticData(gameId)
       .then(async staticData => {
         const start = DateTime.now();
@@ -163,6 +176,7 @@ onMounted(() => {
           gameId:    gameId
         });
         receptionSocket.socket.on('challenge-contribution', onChallengeContribution);
+        receptionSocket.socket.on('connected', onSocketConnected);
         const end = DateTime.now();
         console.log(`Data finally loaded, needed ${end.diff(start).as('seconds')} seconds`)
       })
@@ -173,6 +187,15 @@ onMounted(() => {
         isInitialLoading.value = false;
       });
 })
+
+onBeforeUnmount(() => {
+  if (clockInterval) {
+    clearInterval(clockInterval);
+  }
+  if (receptionSocket.socket) {
+    receptionSocket.socket.off('connected', onSocketConnected);
+  }
+});
 
 
 const dialogVisible = ref(false);

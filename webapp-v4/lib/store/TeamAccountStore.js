@@ -24,6 +24,7 @@ export const useTeamAccountStore = defineStore('TeamAccount', {
   state:   () => ({
     records:            new Map(),
     lastValidTimestamp: DateTime.fromISO('2022-07-06T12:00'),
+    lastValidTimestampByTeam: new Map(),
     balances:           new Map() // Balances of the teams, teams.uuid is the key
   }),
   getters: {
@@ -242,11 +243,15 @@ export const useTeamAccountStore = defineStore('TeamAccount', {
     },
   },
   actions: {
+    /** Loads unseen account entries, using an independent cursor when a single team is requested. */
     async loadTeamAccountEntries(gameId, teamId = 'all') {
       const self = this;
       try {
         console.log('TeamAccountStore.loadTeamAccountEntries start');
-        let start         = this.lastValidTimestamp.toISO();
+        const lastValidTimestamp = teamId === 'all'
+          ? this.lastValidTimestamp
+          : this.lastValidTimestampByTeam.get(teamId) || DateTime.fromISO('2022-07-06T12:00');
+        const start         = lastValidTimestamp.minus({milliseconds: 1}).toISO();
         const resp        = await axios.get(`/teamAccount/get/${gameId}/${teamId}/${start}`);
         const accountData = resp.data.accountData;
         this.bookTeamAccountEntries(accountData);
@@ -294,6 +299,10 @@ export const useTeamAccountStore = defineStore('TeamAccount', {
 
         if (this.lastValidTimestamp < entry.timestamp) {
           this.lastValidTimestamp = entry.timestamp;
+        }
+        const lastValidTimestamp = this.lastValidTimestampByTeam.get(entry.teamId);
+        if (!lastValidTimestamp || lastValidTimestamp < entry.timestamp) {
+          this.lastValidTimestampByTeam.set(entry.teamId, entry.timestamp);
         }
       }
 

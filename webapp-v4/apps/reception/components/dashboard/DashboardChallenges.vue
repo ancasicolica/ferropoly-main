@@ -11,7 +11,7 @@
         condensed
     >
 
-      <span v-if="challengesStore.challengeActive">
+      <span v-if="challengeActive">
         Aktuell ist eine Challenge aktiv.
       </span>
       <span v-else>
@@ -42,8 +42,13 @@
 import FerroCard from '../../../../common/components/FerroCard.vue';
 import {useChallengesStore} from '../../../../common/store/challengesStore';
 import Button from 'primevue/button';
+import {computed} from 'vue';
+import {useGameplayStore} from '../../../../lib/store/GameplayStore';
 
 const challengesStore = useChallengesStore();
+const gameplayStore = useGameplayStore();
+/** Keeps the status in sync with the reception's ticking clock. */
+const challengeActive = computed(() => challengesStore.isChallengeActiveAt(gameplayStore.currentTime.toMillis()));
 </script>
 
 <style scoped lang="scss">

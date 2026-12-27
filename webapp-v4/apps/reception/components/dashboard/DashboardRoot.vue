@@ -10,7 +10,16 @@
     <h1>Übersicht</h1>
     <div class="flex gap-2">
       <div class="basis-1/3">
+        <GameStartCountdown
+            v-if="showStartCountdown"
+            :show-days="showDays"
+            :days-text="daysText"
+            :hours="hours"
+            :minutes="minutes"
+            :seconds="seconds"
+        />
         <FerroCard
+            v-else
             title="Rangliste"
             condensed
         >
@@ -39,15 +48,21 @@
 import CallActiveWarningBanner from '../CallActiveWarningBanner.vue';
 import FerroCard from '../../../../common/components/FerroCard.vue';
 import RankingList from '../../../../lib/components/RankingList.vue';
+import GameStartCountdown from './GameStartCountdown.vue';
 import {faDownload} from '@fortawesome/free-solid-svg-icons';
 import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
 import {computed, onMounted} from 'vue';
+import {useGameplayStore} from '../../../../lib/store/GameplayStore';
+import {useGameStartCountdown} from '../../../../lib/composables/useGameStartCountdown';
 import {useReceptionStore} from '../../store/ReceptionStore';
 import FerropolyClock from './FerropolyClock.vue';
 import GameLogCard from './GameLogCard.vue';
 import DashboardChallenges from './DashboardChallenges.vue';
 
 const receptionStore = useReceptionStore();
+const gameplayStore  = useGameplayStore();
+const {showStartCountdown, showDays, daysText, hours, minutes, seconds} = useGameStartCountdown(
+    () => gameplayStore.gameplay?.scheduling?.gameStartTs);
 const downloadUrl    = computed(() => {
   return `/download/rankinglist/${receptionStore.gameId}`;
 })

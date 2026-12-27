@@ -22,17 +22,16 @@ export const useChallengesStore = defineStore('Challenges', () => {
   const currentChallenge = ref(null);
   let challengeTracker   = createChallengeTracker();
 
-  /**
-   * Returns true when a challenge is active
-   * @type {ComputedRef<boolean>}
-   */
-  const challengeActive = computed(() => {
-    const now = Date.now();
+  /** Determines whether a challenge is active at a supplied Unix timestamp in milliseconds. */
+  function isChallengeActiveAt(timestamp) {
+    const now = Number.isFinite(timestamp) ? timestamp : Date.now();
     return challenges.value.some(c =>
       new Date(c.schedule.start).getTime() <= now &&
       now <= new Date(c.schedule.end).getTime()
     );
-  });
+  }
+
+  const challengeActive = computed(() => isChallengeActiveAt(Date.now()));
 
   /**
    * Returns the number of contributions that still require a review.
@@ -239,6 +238,7 @@ export const useChallengesStore = defineStore('Challenges', () => {
     gameEnd,
     challenges,
     challengeActive,
+    isChallengeActiveAt,
     fetchData,
     fetchCurrentChallenges,
     loadContributions,

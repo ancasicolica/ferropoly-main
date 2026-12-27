@@ -1,5 +1,8 @@
 # Changelog Ferropoly Spiel
 
+* Countdown in Check-In und Reception bis zum Spielstart
+* Diverse Bugfixes 
+
 # v4.3.1 26.12.26
 * Challenges: Anzahl zu bestätigender Meldungen in Menubar
 * Gewisse Metadaten werden in Bild Uploads neu berücksichtigt

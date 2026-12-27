@@ -73,6 +73,7 @@ export const useGameplayStore = defineStore('Gameplay', {
         possibleUntil: undefined,
         url:           undefined,
       },
+      currentTime: DateTime.now(),
       rules:      {
         version:   0,
         text:      undefined,
@@ -94,7 +95,7 @@ export const useGameplayStore = defineStore('Gameplay', {
      * Determines whether the game is currently active
      */
     gameActive(state) {
-      const now = DateTime.now();
+      const now = state.currentTime;
       return now >= state.gameplay.scheduling.gameStartTs && now <= state.gameplay.scheduling.gameEndTs;
     },
     summaryPublic(state) {
@@ -105,8 +106,14 @@ export const useGameplayStore = defineStore('Gameplay', {
     }
   },
   actions: {
+    /** Updates the current time used by time-sensitive gameplay views. */
+    setCurrentTime(currentTime = DateTime.now()) {
+      this.currentTime = currentTime;
+    },
+    /** Initialises gameplay data and derives the interest rounds. */
     init(gameplay) {
       this.gameplay                        = gameplay;
+      this.currentTime                     = DateTime.now();
       this.gameplay.scheduling.gameStartTs = DateTime.fromISO(gameplay.scheduling.gameStartTs);
       this.gameplay.scheduling.gameEndTs   = DateTime.fromISO(gameplay.scheduling.gameEndTs);
       this.gameplay.scheduling.deleteTs    = DateTime.fromISO(gameplay.scheduling.deleteTs);

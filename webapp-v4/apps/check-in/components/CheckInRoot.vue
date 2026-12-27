@@ -22,6 +22,9 @@
           help-url="https://www.ferropoly.ch/hilfe/ferropoly-spiel/3-0/checkin/"
       />
       <div class="ferropoly-container">
+        <CheckInGameStartCountdown
+            :game-start-ts="gameplayStore.gameplay?.scheduling?.gameStartTs"
+        />
         <CheckInUpload ref="checkInUpload" v-show="$route.name === 'upload'" />
         <router-view v-if="$route.name !== 'upload'" />
       </div>
@@ -34,6 +37,7 @@
 import MenuBar from '../../../common/components/MenuBar.vue';
 import ProgressSpinner from 'primevue/progressspinner';
 import CheckInUpload from './upload/CheckInUpload.vue';
+import CheckInGameStartCountdown from './CheckInGameStartCountdown.vue';
 import {onMounted, provide, ref} from 'vue';
 import {useCheckInStore} from '../store/CheckInStore';
 import get from 'lodash/get';

@@ -27,8 +27,8 @@ export const useCronJobStore = defineStore('CronJob', () => {
     }
   }
 
-  function getNextCronJob() {
-    const now = DateTime.now();
+  /** Returns the next scheduled job after the supplied time. */
+  function getNextCronJob(now = DateTime.now()) {
     return cronJobs.value.find(job => job.timestamp > now);
   }
 

@@ -88,7 +88,7 @@ async function chargeToBankOrChancellery(options, callback) {
 
   await teamAccountTransaction.book(entry);
   if (ferroSocket) {
-    ferroSocket.emitToAdmins(options.gameId, 'admin-teamAccount', {cmd: 'onTransaction', data: entry});
+    ferroSocket.emitToAdmins(options.gameId, 'admin-team-account', {cmd: 'onTransaction', data: entry});
     ferroSocket.emitToTeam(options.gameId, entry.teamId, 'team-account',{cmd: 'onTransaction', data: entry});
   }
   return {amount: chargedAmount};
@@ -170,7 +170,7 @@ async function receiveFromBankOrChancellery(teamId, gameId, amount, info, catego
 
   await teamAccountTransaction.book(entry)
   if (ferroSocket) {
-    ferroSocket.emitToAdmins(gameId, 'admin-teamAccount', {cmd: 'onTransaction', data: entry});
+    ferroSocket.emitToAdmins(gameId, 'admin-team-account', {cmd: 'onTransaction', data: entry});
     ferroSocket.emitToTeam(gameId, teamId, 'team-account',{cmd: 'onTransaction', data: entry});
   }
   return {amount}
@@ -253,8 +253,8 @@ async function chargeToAnotherTeam(options, callback) {
   receivingEntry.transaction.type   = options.type || TEAM_TRANSACTION_UNDEFINED;
   await teamAccountTransaction.bookTransfer(chargingEntry, receivingEntry)
   if (ferroSocket) {
-    ferroSocket.emitToAdmins(options.gameId, 'admin-teamAccount', {cmd: 'onTransaction', data: chargingEntry});
-    ferroSocket.emitToAdmins(options.gameId, 'admin-teamAccount', {cmd: 'onTransaction', data: receivingEntry});
+    ferroSocket.emitToAdmins(options.gameId, 'admin-team-account', {cmd: 'onTransaction', data: chargingEntry});
+    ferroSocket.emitToAdmins(options.gameId, 'admin-team-account', {cmd: 'onTransaction', data: receivingEntry});
     ferroSocket.emitToTeam(options.gameId, chargingEntry.teamId, 'team-account',{cmd: 'onTransaction', data: chargingEntry});
     ferroSocket.emitToTeam(options.gameId, receivingEntry.teamId, 'team-account',{cmd: 'onTransaction', data: receivingEntry});
   }
