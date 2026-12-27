@@ -141,7 +141,8 @@
     <Message
         v-if="challenge._id && startInPast"
         severity="warn"
-        class="mb-2 mt-2"
+        variant="outlined"
+        class="mb-2 mt-2 ml-1 mr-1"
     >
       Bereits gestartete Challenges können nicht mehr bearbeitet werden
     </Message>
