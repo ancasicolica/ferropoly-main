@@ -72,7 +72,7 @@ module.exports          = function (grunt) {
         tagName           : 'v%VERSION%',
         tagMessage        : 'Version %VERSION%',
         push              : true,
-        pushTo            : 'git@bitbucket.org:christian_kuster/ferropoly_main.git',
+        pushTo            : 'git@github.com:ancasicolica/ferropoly-main.git',
         gitDescribeOptions: '--tags --always --abbrev=1 --dirty=-d',
         globalReplace     : false,
         prereleaseName    : false,

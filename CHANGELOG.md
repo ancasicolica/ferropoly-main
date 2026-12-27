@@ -1,5 +1,6 @@
 # Changelog Ferropoly Spiel
 
+# v4.3.2 27.12.26
 * Countdown in Check-In und Reception bis zum Spielstart
 * Diverse Bugfixes 
 
