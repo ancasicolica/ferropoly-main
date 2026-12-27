@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suite>
+  <id>S2</id>
+  <name>Ferropoly Main – Challenges</name>
+  <description>Manuelle UI-Tests für Challenges in Ferropoly Main. Die Challenges-App wird nur auf Einstieg und Startzeitgrenze geprüft; die übrigen Editor-Funktionen sind in der Editor-Suite abgedeckt. Für Abläufe zwischen Team und Spielleitung separate Browsersitzungen im selben finalisierten Testspiel verwenden.</description>
+  <sections>
+    <section>
+      <name>Ferropoly Main – Challenges-App</name>
+      <cases>
+        <case>
+          <id>C101</id>
+          <title>Challenges-App öffnen und Bearbeitung ab Challenge-Start sperren</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Als Spielleitung in Ferropoly Main angemeldet. Ein finalisiertes, laufendes Testspiel hat eine gespeicherte Challenge, die in wenigen Minuten beginnt.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>In der Spielauswahl auf der Karte des Testspiels «Challenges» anklicken.</content>
+                <expected>Die separate Challenges-App öffnet sich und zeigt die Challenge des ausgewählten Spiels.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Die Challenge auswählen, vor ihrem Start den Titel ändern und speichern.</content>
+                <expected>«Challenge gespeichert» erscheint und die Liste zeigt den geänderten Titel.</expected>
+              </step>
+              <step>
+                <index>3</index>
+                <content>Die Ansicht ohne Neuladen bis nach dem Beginn geöffnet lassen. Versuchen, den Titel erneut zu ändern und die Challenge durch Verschieben des Beginns wieder bearbeitbar zu machen. Danach die Seite neu laden.</content>
+                <expected>Nach dem Start erscheint «Bereits gestartete Challenges können nicht mehr bearbeitet werden». Änderungen lassen sich auch durch Verschieben des Beginns nicht speichern. Nach dem Neuladen stehen der zuletzt gespeicherte Titel und der ursprüngliche Zeitraum in der Liste.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+        <case>
+          <id>C102</id>
+          <title>Neue Challenge nur mit künftigem Beginn anlegen</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Die Challenges-App ist in Ferropoly Main für ein heute laufendes, finalisiertes Testspiel geöffnet. Seit Spielstart sind mindestens 20 Minuten vergangen, und es bleiben noch mindestens 45 Minuten Spielzeit.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>«Challenge hinzufügen» wählen. Titel «Main-Zeitgrenze», eine Beschreibung mit mindestens 30 Zeichen, Nachweis «Text», einen fixen Betrag von 10000 und eine Dauer von 15 Minuten setzen. Versuchen, als Beginn zehn Minuten vor der aktuellen Uhrzeit einzutragen. Falls das Feld die vergangene Uhrzeit annimmt, versuchen, damit zu speichern.</content>
+                <expected>Die vergangene Uhrzeit ist nicht auswählbar oder kann nicht gespeichert werden. Es wird keine Challenge mit diesem Beginn angelegt.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Einen Beginn etwa 20 Minuten in der Zukunft auswählen, «Speichern» klicken und die Seite neu laden.</content>
+                <expected>Die Challenge wurde gespeichert und steht genau einmal mit dem gewählten künftigen Zeitraum in der Liste.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+      </cases>
+    </section>
+    <section>
+      <name>Ferropoly Main – Check-in</name>
+      <cases>
+        <case>
+          <id>C103</id>
+          <title>Challenge startet und endet im geöffneten Check-in</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Ein finalisiertes Spiel läuft. Es gibt genau eine Challenge, die in wenigen Minuten beginnt und 15 Minuten dauert. Team A ist im Check-in angemeldet und reicht in diesem Test keinen Beitrag ein. Die Reception-Übersicht ist in einer separaten Sitzung geöffnet.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>Im Check-in auf der Übersicht «Challenges ansehen» wählen. Die Check-in- und die Reception-Ansicht bis zum Ende ohne Neuladen geöffnet lassen.</content>
+                <expected>Im Check-in steht, dass aktuell keine Challenges verfügbar sind. In der Reception meldet die Challenges-Karte, dass keine Challenge aktiv ist.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Auf den geplanten Challenge-Start warten.</content>
+                <expected>Im Check-in erscheint «Challenge gestartet». Die Challenge steht unter «Aktive Challenges» mit Aufgabe, Zeitraum, Belohnung und Nachweisarten. Die Reception zeigt die Challenge als aktiv an und protokolliert ihren Start genau einmal mit gültiger Uhrzeit.</expected>
+              </step>
+              <step>
+                <index>3</index>
+                <content>Den Check-in zur Halbzeit und anschliessend beim Ende der Challenge beobachten.</content>
+                <expected>Ohne eingereichten Beitrag erscheinen «Challenge Halbzeit» und später «Challenge beendet». Nach Ablauf verschwindet die Challenge aus der aktiven Liste und es ist keine Einreichung mehr möglich. Auch die Reception meldet wieder keine aktive Challenge.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+        <case>
+          <id>C104</id>
+          <title>Textnachweis einreichen und nach dem Neuladen wiederfinden</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Team A und Team B haben getrennte Check-in-Sitzungen eines laufenden Testspiels. Eine aktive Challenge verlangt nur Text. Team A hat dort noch keinen Beitrag eingereicht; ein Beitrag von Team B mit eindeutig erkennbarem Text liegt bereits vor.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>Die Challenge als Team A öffnen. Das Textfeld leer lassen, danach «abc» eintippen.</content>
+                <expected>«Text übermitteln» ist in beiden Fällen deaktiviert. Es gibt bei dieser Challenge keine Upload-Schaltflächen für Bild oder Video.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>«Team A hat das Bahnhofsschild gefunden.» eingeben und «Text übermitteln» wählen.</content>
+                <expected>Die Übermittlung wird bestätigt, das Eingabefeld wird geleert und der eigene Text erscheint einmal. Der Beitrag ist als in Prüfung gekennzeichnet.</expected>
+              </step>
+              <step>
+                <index>3</index>
+                <content>Die Seite neu laden und dieselbe Challenge kontrollieren.</content>
+                <expected>Der eigene Text und der Prüfstatus sind weiterhin sichtbar. Der Text von Team B wird nicht angezeigt.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+        <case>
+          <id>C105</id>
+          <title>Foto und Video der richtigen Challenge zuordnen</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Team A ist in einem laufenden Testspiel im Check-in angemeldet. Zwei Challenges sind gleichzeitig aktiv und erlauben Foto und Video. Ein kleines JPEG und ein kurzes, abspielbares MP4 liegen bereit.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>Bei der ersten Challenge über «Bild auswählen» das JPEG und nach Abschluss über «Video auswählen» das MP4 hochladen.</content>
+                <expected>Beide Uploads werden abgeschlossen. Die Medien erscheinen unter «Bereits hochgeladene Bilder und Videos» der ersten Challenge, nicht bei der zweiten.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Die Seite neu laden, das Foto antippen und danach das Video öffnen und abspielen.</content>
+                <expected>Beide Medien sind weiterhin der ersten Challenge zugeordnet. Das Foto lässt sich vergrössern und das Video abspielen.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+        <case>
+          <id>C106</id>
+          <title>Abgeschlossene Challenges zeigen nur die eigenen Beiträge</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Team A ist im Check-in angemeldet. In einem noch laufenden Spiel sind zwei Challenges beendet: Bei «Bahnhof» wurde der Text von Team A bereits mit einer Belohnung von 10000 als erfüllt bewertet, bei «Zug» hat nur Team B einen Beitrag eingereicht.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>Die Seite «Challenges» frisch öffnen und bei «Abgeschlossene Challenges» auf «einblenden» klicken.</content>
+                <expected>Der Bereich ist zunächst eingeklappt. Nach dem Einblenden erscheint nur «Bahnhof» mit dem eigenen Text, dem Erfüllt-Status und der Belohnung. Weder «Zug» noch ein fremder Beitrag sind sichtbar.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Bei «Bahnhof» nach einer Möglichkeit zur Einreichung suchen und danach «ausblenden» wählen.</content>
+                <expected>Abgeschlossene Challenges erlauben hier keine neuen Beiträge. «ausblenden» klappt den Bereich wieder ein.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+      </cases>
+    </section>
+    <section>
+      <name>Ferropoly Main – Reception: Challenges-Ansicht</name>
+      <cases>
+        <case>
+          <id>C107</id>
+          <title>Challenges filtern und neue Beiträge in der Reception sehen</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Die Spielleitung ist in der Reception eines laufenden Spiels angemeldet. Es gibt eine beendete, eine aktive Text-Challenge ohne Beitrag und eine künftige Challenge. Team A ist separat im Check-in angemeldet. Es gibt keine offenen Bewertungen.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>In der Reception unter «Übersicht» auf «Zu den Challenges» klicken. Den Filter «Nur aktive anzeigen» zuerst deaktiviert und dann aktiviert prüfen.</content>
+                <expected>Ohne Filter stehen alle drei Challenges in der Liste; mit Filter nur die aktive.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Die aktive Challenge auswählen. Als Team A im Check-in einen Textnachweis einreichen und die geöffnete Reception beobachten.</content>
+                <expected>Die Reception zeigt Aufgabe, Zeitraum, Belohnung und Nachweise sowie zunächst keine Beiträge. Nach der Einreichung erscheint der Beitrag von Team A ohne Neuladen als «Zu bearbeiten». Die Liste zeigt eine ausstehende Bewertung und das Menü «Challenges» eine 1.</expected>
+              </step>
+              <step>
+                <index>3</index>
+                <content>«Beiträge aktualisieren» wählen und die Karte von Team A öffnen.</content>
+                <expected>Der Beitrag steht weiterhin genau einmal in der Liste. Im Detail erscheinen der richtige Teamname und der eingereichte Text.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+        <case>
+          <id>C108</id>
+          <title>Beitrag in der Challenges-Ansicht freigeben und Belohnung prüfen</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>In einem laufenden Spiel hat Team A eine aktive Challenge mit Text und Foto eingereicht. Belohnung: 5000 bis 15000. Dies ist die einzige offene Bewertung. Die Spielleitung hat die Reception geöffnet; Team A hat den Check-in in einer separaten Sitzung geöffnet.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>In «Challenges» den Beitrag von Team A öffnen, den Text lesen und das Foto vergrössern.</content>
+                <expected>Text und Foto gehören zum richtigen Team. Beide Nachweise werden als «vorhanden» angezeigt; das Foto lässt sich vergrössern.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>«Erfüllt» wählen, die Belohnung von 15000 auf 10000 senken und den Kommentar zunächst leer lassen. Dann «Das Foto ist vorhanden, aber unscharf.» eingeben und speichern.</content>
+                <expected>Unterhalb des Maximalbetrags ist «Speichern» ohne Begründung deaktiviert. Mit gültiger Begründung wird die Bewertung gespeichert; die Beitragskarte zeigt «erfüllt» und die Kennzeichnung für die offene Bewertung verschwindet.</expected>
+              </step>
+              <step>
+                <index>3</index>
+                <content>Den Check-in von Team A, das «Kontobuch» der Reception und danach den Beitrag erneut prüfen.</content>
+                <expected>Team A erhält ohne Neuladen «Challenge erfüllt!» und sieht Betrag und Kommentar bei der Challenge; eine weitere Einreichung ist nicht möglich. Im Kontobuch ist genau eine Challenge-Gutschrift über 10000 für Team A vorhanden. Der bereits erfüllte Beitrag kann nicht erneut bewertet werden.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+        <case>
+          <id>C109</id>
+          <title>Beitrag ablehnen und nach einer Ergänzung erneut bewerten</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Eine Text-Challenge mit fixer Belohnung 10000 bleibt noch mindestens 15 Minuten aktiv. Team A hat einen unbewerteten, unvollständigen Text eingereicht. Die Reception und der Check-in von Team A sind in separaten Sitzungen geöffnet.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>In der Reception unter «Challenges» den Beitrag öffnen und «Nicht erfüllt» wählen. Zuerst einen kurzen Kommentar eingeben, danach «Bitte ergänzt den Namen des Bahnhofs.» und speichern.</content>
+                <expected>Ein Kommentar unter 20 Zeichen sperrt «Speichern». Nach dem Speichern steht die Karte auf «nicht erfüllt», und es wird keine Challenge-Gutschrift gebucht. Team A sieht den Ablehnungshinweis samt Kommentar im Check-in.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Als Team A im Check-in «Der Bahnhof heisst Wetzikon.» ergänzen. In der Reception dieselbe Beitragskarte erneut öffnen.</content>
+                <expected>Der Beitrag steht wieder zur Bewertung an. Beide Texte gehören weiterhin zur selben Karte. Beim Öffnen erscheint «Dieser Beitrag wurde vorgängig abgelehnt, bitte neu beurteilen».</expected>
+              </step>
+              <step>
+                <index>3</index>
+                <content>Den ergänzten Beitrag als «Erfüllt» speichern.</content>
+                <expected>Die Karte wechselt zu «erfüllt», der Check-in zeigt die erfolgreiche Bewertung und erst jetzt wird die fixe Belohnung dem Teamkonto gutgeschrieben.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+      </cases>
+    </section>
+    <section>
+      <name>Ferropoly Main – Reception: aktiver Anruf</name>
+      <cases>
+        <case>
+          <id>C110</id>
+          <title>Challenge-Tab lädt nur Beiträge des anrufenden Teams</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>Die Reception eines laufenden Spiels ist geöffnet. Die aktive Text-Challenge «Bahnhof» hat die Rückrufoption. Team B hat einen eindeutig erkennbaren Text eingereicht, Team A noch keinen. Team A ist separat im Check-in angemeldet.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>In «Anruf behandeln» für Team A «Anruf bearbeiten» klicken, mit «Nachtrag» bestätigen und den Tab «Challenge» öffnen.</content>
+                <expected>Im aktiven Anruf steht Team A. Der Tab zeigt «Keine Beiträge vorhanden.» und blendet den Beitrag von Team B nicht ein.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Als Team A im Check-in einen anderen Text einreichen. Im laufenden Anruf «Beiträge aktualisieren» wählen und die Karte «Bahnhof» öffnen.</content>
+                <expected>Die Karte enthält nur den neuen Beitrag von Team A. Im Detail stimmen Challenge, Teamname und Text. Der Anruf bleibt aktiv.</expected>
+              </step>
+              <step>
+                <index>3</index>
+                <content>Das Beitragsdetail mit «Abbrechen» verlassen, «Anruf beenden» wählen und einen neuen Anruf für Team B öffnen. Den Tab «Challenge» aufrufen.</content>
+                <expected>Der neue Anruf zeigt Team B und nur dessen Beitrag. Weder das zuvor geöffnete Detail noch der Text von Team A bleiben sichtbar.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+        <case>
+          <id>C111</id>
+          <title>Challenge im Anruf bewerten und die Bewertung in der Übersicht wiederfinden</title>
+          <template>Test Case (Steps)</template>
+          <custom>
+            <preconds>In einem laufenden Spiel hat Team A ein kurzes MP4 für eine aktive Challenge mit Video-Nachweis, Rückrufoption und fixer Belohnung 10000 eingereicht. Die Reception und der Check-in von Team A sind in separaten Sitzungen geöffnet. Der Beitrag ist noch unbewertet.</preconds>
+            <steps_separated>
+              <step>
+                <index>1</index>
+                <content>In «Anruf behandeln» einen Anruf für Team A über «Anruf bearbeiten» und «Nachtrag» öffnen. Im Tab «Challenge» den Beitrag öffnen, das Video abspielen, «Erfüllt» wählen und speichern.</content>
+                <expected>Das richtige Video lässt sich abspielen. Der Beitrag ist danach als «erfüllt» gekennzeichnet; Team A erhält im Check-in die Bestätigung mit dem Betrag. Der Anruf bleibt aktiv.</expected>
+              </step>
+              <step>
+                <index>2</index>
+                <content>Ins Reception-Menü «Challenges» wechseln, dieselbe Challenge auswählen und den Beitrag von Team A öffnen.</content>
+                <expected>Die gespeicherte Bewertung mit fixer Belohnung ist sichtbar, aber nicht erneut bearbeitbar. Die Seite weist darauf hin, dass ein Anruf aktiv ist.</expected>
+              </step>
+              <step>
+                <index>3</index>
+                <content>Im Warnhinweis auf «Anruf behandeln» klicken, den Anruf beenden und zurück zu «Challenges» wechseln.</content>
+                <expected>Der Link führt zum weiterhin aktiven Anruf von Team A zurück. Nach «Anruf beenden» verschwindet der Warnhinweis; die Challenge-Bewertung bleibt gespeichert.</expected>
+              </step>
+            </steps_separated>
+          </custom>
+        </case>
+      </cases>
+    </section>
+  </sections>
+</suite>
