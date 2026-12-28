@@ -9,6 +9,7 @@ const _             = require('lodash');
 const path          = require('path');
 const challenges    = require('../models/challengeModel');
 const gameplays     = require('../models/gameplayModel');
+const pricelist     = require('../lib/pricelist');
 const logger        = require('../../common/lib/logger').getLogger('routes:challenge');
 const getChallenger = require('../lib/Challenger');
 let settings        = {};
@@ -38,6 +39,46 @@ router.get('/all/:gameId', async function (req, res) {
 router.get('/current/:gameId', async function (req, res) {
   const data = await challenges.getCurrentChallenges(req.params.gameId);
   res.send(data);
+});
+
+/**
+ * Get the gameplay and pricelist data required by the challenge information page.
+ */
+router.get('/info/:gameId', async function (req, res) {
+  if (!req.get('X-Auth-Token') || req.get('X-Auth-Token') !== req.session?.authToken ||
+      !req.session?.passport?.user) {
+    return res.status(401).send({message: 'Kein Zugriff möglich, bitte einloggen'});
+  }
+
+  let gameplay;
+  try {
+    gameplay = await gameplays.getGameplay(req.params.gameId, req.session.passport.user);
+  }
+  catch (err) {
+    return res.status(403).send({message: 'Kein Zugriff auf dieses Spiel'});
+  }
+
+  let properties = [];
+  try {
+    properties = await pricelist.getPricelist(req.params.gameId);
+  }
+  catch (err) {
+    logger.warn('Preisliste konnte für Challenge-Informationen nicht geladen werden', err);
+  }
+
+  res.send({
+    gameParams: {interestInterval: gameplay.gameParams?.interestInterval},
+    scheduling: {
+      gameStart: gameplay.scheduling?.gameStart,
+      gameEnd: gameplay.scheduling?.gameEnd
+    },
+    pricelist: (Array.isArray(properties) ? properties : []).map(property => ({
+      pricelist: {
+        price: property?.pricelist?.price,
+        rents: {hotel: property?.pricelist?.rents?.hotel}
+      }
+    }))
+  });
 });
 
 /* Save a challenge for a gameplay accessible to the logged-in user */

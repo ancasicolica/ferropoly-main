@@ -9,6 +9,12 @@
     <label v-if="showActiveFilter" class="sort-option">
       <input v-model="onlyActive" type="checkbox" /> Nur aktive anzeigen
     </label>
+    <button v-if="showInfo" type="button" class="challenge-select info-select"
+            :class="{selected: !challengesStore.currentChallenge}"
+            :aria-pressed="!challengesStore.currentChallenge"
+            @click="challengesStore.currentChallenge = null">
+      Info
+    </button>
     <div class="challenge-entries">
       <button v-for="(challenge, index) in displayedChallenges" :key="challenge._id ?? index"
               type="button" class="challenge-select"
@@ -29,6 +35,7 @@ import {setBoolean, getItem} from '../../lib/sessionStorage';
 
 const props = defineProps({
   showActiveFilter: {type: Boolean, default: false},
+  showInfo: {type: Boolean, default: false},
   evaluationMode: {type: Boolean, default: false}
 });
 
@@ -82,6 +89,24 @@ const displayedChallenges = computed(() => {
 
 .challenge-select:hover, .challenge-select.selected {
   background: var(--p-primary-50, #eff6ff);
+}
+
+.info-select {
+  flex-shrink: 0;
+  margin-bottom: 0.5rem;
+  background: #f3f4f6;
+}
+
+.info-select:hover {
+  background: #e5e7eb;
+}
+
+.info-select.selected {
+  font-weight: 600;
+}
+
+.challenge-select.info-select.selected {
+  background: #f3f4f6;
 }
 
 .challenge-select:focus-visible {

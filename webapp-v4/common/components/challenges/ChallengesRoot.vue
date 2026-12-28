@@ -12,11 +12,16 @@
     <div class="ferropoly-container">
       <div class="challenges-layout">
         <div class="challenges-list">
-          <challenges-list v-if="challengesStore.challenges.length" />
-          <p v-else>Lege eine erste Challenge an, damit diese hier angezeigt wird</p>
+          <challenges-list show-info />
         </div>
         <div class="challenges-editor">
-          <challenges-editor />
+          <challenges-info v-if="!challengesStore.currentChallenge"
+                           :challenges="challengesStore.challenges"
+                           :game-params="challengesStore.infoData.gameParams"
+                           :scheduling="challengesStore.infoData.scheduling"
+                           :pricelist="challengesStore.infoData.pricelist"
+                           :gameplay-loaded="challengesStore.infoData.gameplayLoaded" />
+          <challenges-editor v-else />
         </div>
       </div>
     </div>
@@ -34,6 +39,7 @@ import {useChallengesStore} from '../../store/challengesStore';
 import {onBeforeMount, ref} from 'vue';
 import ChallengesList from './challengesList.vue';
 import ChallengesEditor from './challengesEditor.vue';
+import ChallengesInfo from './ChallengesInfo.vue';
 
 const toast           = useToast();
 const {gameId}        = gameIdExtractor();
@@ -46,6 +52,10 @@ const menuBarElements = ref([
 onBeforeMount(()=> {
   challengesStore.fetchData(gameId.value).catch(err => {
     toast.add({severity: 'error', summary: 'Challenges konnten nicht geladen werden',
+      detail: err.message, life: 5000});
+  });
+  challengesStore.fetchInfoData(gameId.value).catch(err => {
+    toast.add({severity: 'error', summary: 'Challenge-Informationen konnten nicht geladen werden',
       detail: err.message, life: 5000});
   });
 })

@@ -18,6 +18,7 @@ export const useChallengesStore = defineStore('Challenges', () => {
   const gameDate         = ref(null);
   const gameStart        = ref(null);
   const gameEnd          = ref(null);
+  const infoData         = ref({gameParams: {}, scheduling: {}, pricelist: [], gameplayLoaded: false});
   const challenges       = ref([]);
   const currentChallenge = ref(null);
   let challengeTracker   = createChallengeTracker();
@@ -75,6 +76,20 @@ export const useChallengesStore = defineStore('Challenges', () => {
     challenges.value.forEach(challenge => challengeTracker.markSaved(challenge));
     currentChallenge.value = null;
     console.log('challenges read', challenges.value);
+  }
+
+  /**
+   * Fetches gameplay and pricelist data for the challenge information page.
+   * @param {string} _gameId
+   * @return {Promise<void>}
+   */
+  async function fetchInfoData(_gameId) {
+    infoData.value = {gameParams: {}, scheduling: {}, pricelist: [], gameplayLoaded: false};
+    const authToken = await getAuthToken();
+    const response = await axios.get(`/challenges/info/${_gameId}`, {
+      headers: {'X-Auth-Token': authToken}
+    });
+    infoData.value = {...response.data, gameplayLoaded: true};
   }
 
   /**
@@ -236,10 +251,12 @@ export const useChallengesStore = defineStore('Challenges', () => {
     gameDate,
     gameStart,
     gameEnd,
+    infoData,
     challenges,
     challengeActive,
     isChallengeActiveAt,
     fetchData,
+    fetchInfoData,
     fetchCurrentChallenges,
     loadContributions,
     addChallenge,
