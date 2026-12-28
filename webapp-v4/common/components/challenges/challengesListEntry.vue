@@ -7,6 +7,7 @@
 <template>
   <div class="challenge-entry">
     <div class="challenge-title">{{ challenge.title }}</div>
+    <div v-if="rewardLabel" class="challenge-reward">{{ rewardLabel }}</div>
     <div v-if="challenge.schedule?.start" class="challenge-time">
       {{ formatGameTime(challenge.schedule.start) }} –
       {{ formatGameTime(challenge.schedule?.end) }}
@@ -28,7 +29,7 @@
 
 <script setup>
 import {computed} from 'vue';
-import {formatGameTime} from '../../lib/formatters';
+import {formatGameTime, formatPrice} from '../../lib/formatters';
 import {challengeSchema} from '../../schemas/ChallengeSchema';
 import {useChallengesStore} from '../../store/challengesStore';
 
@@ -41,6 +42,7 @@ const props = defineProps({
 });
 
 const challengesStore = useChallengesStore();
+const rewardLabel = computed(() => getRewardLabel(props.challenge.reward));
 const contributions = computed(() => props.challenge.contributions || []);
 const contributionCount = computed(() => contributions.value.length);
 const pendingReviewCount = computed(() => contributions.value.filter(contribution => contribution.reviewRequired()).length);
@@ -59,6 +61,15 @@ const status = computed(() => {
   if (!challengeSchema.safeParse(props.challenge).success) return 'Ungültige Daten – nicht gespeichert';
   return challengesStore.isChallengeUnsaved(props.challenge) ? 'Noch nicht gespeichert' : '';
 });
+
+/** Formats the fixed reward or maximum variable reward for a challenge. */
+function getRewardLabel(reward) {
+  if (!Number.isFinite(reward?.max)) {
+    return '';
+  }
+  const amount = `${formatPrice(reward.max)} CHF`;
+  return reward.min === reward.max ? amount : `max. ${amount}`;
+}
 </script>
 
 <style scoped lang="scss">
@@ -70,6 +81,10 @@ const status = computed(() => {
 .challenge-title {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.challenge-reward {
+  color: #4b5563;
 }
 
 .challenge-time {
