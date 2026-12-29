@@ -46,7 +46,7 @@ import {
   PROPERTY_FILTER_PRICE_NONE,
   PROPERTY_FILTER_UUID_NONE
 } from '../../../../lib/constants/propertyStoreFilters';
-import {defineEmits, ref} from 'vue';
+import {ref} from 'vue';
 
 const propertyStore = usePropertyStore();
 const emit          = defineEmits(['center-map']);

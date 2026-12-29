@@ -17,9 +17,9 @@
         <summary>Ideen und Vorschläge für Challenges</summary>
         <ul>
           <li>Ein bestimmtes Detail an einem Bahnhof oder Ort finden und fotografieren.</li>
-          <li>Mit einem Hinweis einen Ort erkennen und dort eine Frage beantworten.</li>
-          <li>Eine kleine Aufgabe auf einer Strecke mit dem öffentlichen Verkehr lösen.</li>
-          <li>Als Team ein Rätsel oder eine kreative Fotoaufgabe bewältigen.</li>
+          <li>Ein Foto einreichen, welches ein Teammitglied auf dem Führersitz eines Postautos oder Lokomotive zeigt.</li>
+          <li>Die Durchsage in einem Zug oder Postauto machen und den Beleg als Film hochladen.</li>
+          <li>Für gemütliche Gruppen einen Bonus, wenn sie ein Gruppenfoto aus einem Kaffee oder aus dem Stadtzentrum senden.</li>
         </ul>
       </details>
     </section>
@@ -28,7 +28,9 @@
       <h2 id="challenge-reward-guidance">Empfehlung zur Belohnung</h2>
       <p>
         Challenges sollen den Kauf von Orten nicht konkurrenzieren, sondern das Spiel ergänzen. Als Richtwert empfehlen
-        wir, pro Spielrunde und Team insgesamt höchstens die Miete des teuersten Orts mit Hotel auszuschütten.
+        wir, pro Spielrunde und Team insgesamt etwa die Miete des teuersten Orts mit Hotel auszuschütten. Damit nicht
+        alle Gruppen immer gleich viel einnehmen, kann für jede Challenge ein Bereich für die Belohnung festgelegt werden.
+        Als Spielleiter*in musst Du jedoch begründen können, wenn ein Team nicht die volle Belohnung erhält!
       </p>
     </section>
 
@@ -76,15 +78,15 @@ const informationRows = computed(() => [
   {label: 'Anzahl Challenges', value: formatPrice(metrics.value.challengeCount)},
   {label: 'Anzahl Spielrunden', value: metrics.value.gameRounds === null ? '–' : formatPrice(metrics.value.gameRounds)},
   {
-    label: 'Maximal möglicher Gewinn für ein Team über das ganze Spiel',
+    label: 'Maximal möglicher Gewinn mit Challenges für ein Team über das ganze Spiel',
     value: formatCurrency(metrics.value.maximumReward)
   },
   {
-    label: 'Durchschnittlich möglicher Wert pro Spielrunde',
+    label: 'Durchschnittlich möglicher Gewinn pro Spielrunde',
     value: formatCurrency(metrics.value.averageRewardPerRound),
     colorClass: metrics.value.averageRewardColor ? `average-reward--${metrics.value.averageRewardColor}` : null
   },
-  {label: 'Hotelmiete des teuersten Orts', value: formatCurrency(metrics.value.highestHotelRent)}
+  {label: 'Referenz: Hotelmiete des teuersten Orts', value: formatCurrency(metrics.value.highestHotelRent)}
 ]);
 </script>
 

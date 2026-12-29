@@ -1,12 +1,14 @@
 # Changelog Ferropoly Spiel
 
+## v4.3.3 29.21.26
 * Bereits gestartete Challenges können nicht mehr editiert werden
+* Info für Challenges hinzugefügt
 
-# v4.3.2 27.12.26
+## v4.3.2 27.12.26
 * Countdown in Check-In und Reception bis zum Spielstart
 * Diverse Bugfixes 
 
-# v4.3.1 26.12.26
+## v4.3.1 26.12.26
 * Challenges: Anzahl zu bestätigender Meldungen in Menubar
 * Gewisse Metadaten werden in Bild Uploads neu berücksichtigt
 * Babel integriert für mehr Rückwärtskompatibilität

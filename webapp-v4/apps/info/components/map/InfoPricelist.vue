@@ -68,7 +68,7 @@ import {usePropertyStore} from '../../../../lib/store/PropertyStore';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import {formatPrice} from '../../../../common/lib/formatters';
-import {computed, ref, onMounted, onUnmounted, defineEmits} from 'vue';
+import {computed, ref, onMounted, onUnmounted} from 'vue';
 import ScrollPanel from 'primevue/scrollpanel';
 import {
   PROPERTY_FILTER_GROUP_NONE,
