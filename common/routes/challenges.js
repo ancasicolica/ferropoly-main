@@ -9,7 +9,9 @@ const _             = require('lodash');
 const path          = require('path');
 const challenges    = require('../models/challengeModel');
 const gameplays     = require('../models/gameplayModel');
+const properties    = require('../models/propertyModel');
 const pricelist     = require('../lib/pricelist');
+const pricelistLib  = require('../lib/pricelistLib');
 const logger        = require('../../common/lib/logger').getLogger('routes:challenge');
 const getChallenger = require('../lib/Challenger');
 let settings        = {};
@@ -58,9 +60,21 @@ router.get('/info/:gameId', async function (req, res) {
     return res.status(403).send({message: 'Kein Zugriff auf dieses Spiel'});
   }
 
-  let properties = [];
+  let propertyList = [];
+  const useDraftPricelist = !gameplay.internal?.finalized &&
+    (gameplay.internal?.priceListPendingChanges || !gameplay.log?.priceListVersion);
   try {
-    properties = await pricelist.getPricelist(req.params.gameId);
+    if (useDraftPricelist) {
+      const currentProperties = await properties.getPropertiesForGameplay(req.params.gameId, null);
+      const draftPricelist = pricelistLib.createPriceList(gameplay, currentProperties, () => {});
+      if (Array.isArray(draftPricelist)) {
+        propertyList = draftPricelist;
+      } else {
+        logger.warn('Entwurfspreisliste konnte für Challenge-Informationen nicht berechnet werden');
+      }
+    } else {
+      propertyList = await pricelist.getPricelist(req.params.gameId);
+    }
   }
   catch (err) {
     logger.warn('Preisliste konnte für Challenge-Informationen nicht geladen werden', err);
@@ -72,7 +86,7 @@ router.get('/info/:gameId', async function (req, res) {
       gameStart: gameplay.scheduling?.gameStart,
       gameEnd: gameplay.scheduling?.gameEnd
     },
-    pricelist: (Array.isArray(properties) ? properties : []).map(property => ({
+    pricelist: (Array.isArray(propertyList) ? propertyList : []).map(property => ({
       pricelist: {
         price: property?.pricelist?.price,
         rents: {hotel: property?.pricelist?.rents?.hotel}

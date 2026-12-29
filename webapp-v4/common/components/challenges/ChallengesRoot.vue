@@ -49,19 +49,23 @@ const menuBarElements = ref([
   {label: 'Challenge hinzufügen', key: 'new-challenge'},
 ]);
 
+let initialDataLoad = Promise.resolve();
+
 onBeforeMount(()=> {
-  challengesStore.fetchData(gameId.value).catch(err => {
+  const challengesPromise = challengesStore.fetchData(gameId.value).catch(err => {
     toast.add({severity: 'error', summary: 'Challenges konnten nicht geladen werden',
       detail: err.message, life: 5000});
   });
-  challengesStore.fetchInfoData(gameId.value).catch(err => {
+  const infoPromise = challengesStore.fetchInfoData(gameId.value).catch(err => {
     toast.add({severity: 'error', summary: 'Challenge-Informationen konnten nicht geladen werden',
       detail: err.message, life: 5000});
   });
+  initialDataLoad = Promise.all([challengesPromise, infoPromise]);
 })
 
-const onItemSelected = function (item) {
-  console.log('select', item)
+/** Adds a challenge after its initial data has loaded. */
+const onItemSelected = async function () {
+  await initialDataLoad;
   challengesStore.addNewChallenge();
 }
 

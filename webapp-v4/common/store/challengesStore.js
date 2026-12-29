@@ -10,6 +10,7 @@ import axios from 'axios';
 import {Challenge, createNewChallenge} from '../lib/Challenge.js';
 import {ChallengeContribution} from '../lib/ChallengeContribution.js';
 import {onGameDate, defaultChallengeStart, challengeEndForDuration} from '../lib/challengeSchedule.js';
+import {calculateChallengeInfoMetrics} from '../lib/challengesInfoMetrics.js';
 import {getAuthToken} from '../adapters/authToken.js';
 import {createChallengeTracker} from '../lib/challengeChanges.js';
 
@@ -195,6 +196,10 @@ export const useChallengesStore = defineStore('Challenges', () => {
    */
   function addNewChallenge() {
     const challenge          = createNewChallenge(gameId.value, {title: `Challenge ${challenges.value.length + 1}`});
+    const highestHotelRent   = calculateChallengeInfoMetrics(infoData.value).highestHotelRent;
+    if (Number.isFinite(highestHotelRent) && highestHotelRent > 0) {
+      challenge.reward.min = highestHotelRent;
+    }
     challenge.reward.max     = challenge.reward.min;
     challenge.schedule.start = defaultChallengeStart(gameDate.value);
     challenge.schedule.end   = challengeEndForDuration(gameDate.value, challenge.schedule.start, 60,
